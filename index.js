@@ -5,7 +5,7 @@ const __mods = {};
 const __cache = {};
 function req(p) {
   const k = String(p).replace(/^\.\//, "").replace(/^src\//, "").replace(/\.js$/, "");
-  if (k === "engine") { ["abg","fluids","doses","lab","tubes","scores","scores2","emerg","neo_tpn","neo_gluc","neo_resp","neo_inotrope"].forEach(function(x){ req(x); }); return req("core"); }
+  if (k === "engine") { ["abg","fluids","doses","lab","tubes","scores","scores2","emerg","neo_tpn","neo_gluc","neo_resp","neo_inotrope","neo_drugs"].forEach(function(x){ req(x); }); return req("core"); }
   if (__cache[k]) return __cache[k].exports;
   const m = { exports: {} };
   __cache[k] = m;
@@ -1979,6 +1979,149 @@ make('adren', 'Adrenaline (Epinephrine)', 'أدرينالين — mcg/kg/min ↔
 make('dopamine', 'Dopamine', 'دوبامين — mcg/kg/min ↔ mL/hr', 'Dopamine', true);
 make('dobutamine', 'Dobutamine (Dobutrex / ديبوتريكس)', 'دوبوتامين — mcg/kg/min ↔ mL/hr', 'Dobutamine', true);
 make('milrinone', 'Milrinone', 'ميلرينون — mcg/kg/min ↔ mL/hr', 'Milrinone', true);
+
+};
+__mods["neo_drugs"] = function(module, exports, require) {
+/* Neonatal drug dosing, transcribed from named neonatal tables. Every band comes from the source named on the result. */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+
+var R_GENT = 'Queensland Clinical Guidelines. Neonatal medicine: Gentamicin (NMedQ25.038-V4-R30). Clinical Excellence Queensland — 5 mg/kg، والفاصل حسب العمر الحملي الحالي؛ مبني على NeoFax/Paediatrics (Merative Micromedex, 2025).';
+var R_MERO = 'Queensland Clinical Guidelines. Neonatal medicine: Meropenem (NeoMedQ). Clinical Excellence Queensland — 20 mg/kg عدوى عادية و40 mg/kg شديدة، والفاصل حسب يوم الحياة؛ مبني على NeoFax/Paediatrics.';
+var R_FURO = 'Queensland Clinical Guidelines. Neonatal medicine: Frusemide (NeoMedQ). Clinical Excellence Queensland — 1–2 mg/kg، والفاصل حسب العمر الحملي الحالي؛ مبني على NeoFax/Paediatrics.';
+var R_CAF = 'European Medicines Agency. Peyona (caffeine citrate) 20 mg/mL, Summary of Product Characteristics, EMEA/H/C/001014 (updated 2024) — تحميل 20 mg/kg وصيانة 5 mg/kg/day.';
+var R_BNFC = 'BNF for Children (current edition), BMJ Group / RPS / RCPCH — للحساب من التركيز للحجم.';
+
+var NOTE = 'الجرعة والفاصل من الجدول المنشور المكتوب فوق. البوت مابيعدّلش الجرعة، ومابيوصفش — لو الحالة مختلفة (فشل كلوي، ECMO، وزن غير متوقع) الجدول مش كافي، ارجع للطبيب والصيدلي.';
+
+N.reg({
+  id: 'neo_gent', group: 'neo',
+  title: 'Gentamicin (جنتاميسين)',
+  sub: '5 mg/kg — الفاصل حسب العمر الحملي',
+  refs: [R_GENT, R_BNFC],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'ga', label: 'العمر الحملي الحالي (PMA)', unit: '', type: 'choice', req: true, choices: ['29+6 أسبوع أو أقل', '30+0 – 34+6 أسبوع', '35+0 أسبوع أو أكثر'] }
+  ],
+  run: function (v) {
+    var w = +v.wt, mg = 5 * w, ml = mg / 10;
+    var gap = String(v.ga).indexOf('29+6') >= 0 ? 48 : String(v.ga).indexOf('30+0') >= 0 ? 36 : 24;
+    return {
+      head: '5 mg/kg = ' + num(mg, 1) + ' mg (' + num(ml, 2) + ' mL من 10 mg/mL) كل ' + gap + ' ساعة',
+      steps: [
+        { t: '١. الجرعة', d: '5 mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg' },
+        { t: '٢. الحجم', d: num(mg, 1) + ' mg ÷ 10 mg/mL = ' + num(ml, 2) + ' mL' },
+        { t: '٣. الفاصل المستخدم', d: String(v.ga) + ' → كل ' + gap + ' ساعة (الجدول: ≤29+6 كل 48 س، 30+0–34+6 كل 36 س، ≥35+0 كل 24 س)' },
+        { t: '٤. في اليوم', d: num(mg * (24 / gap), 1) + ' mg/day' }
+      ],
+      notes: [NOTE, 'مراقبة المستوى: trough قبل الجرعة التالتة لو العلاج أكثر من 48 ساعة أو وظائف كلى متأثرة — الهدف أقل من 2 mg/L حسب المونوجراف.'],
+      refs: [R_GENT]
+    };
+  }
+});
+
+N.reg({
+  id: 'neo_mero', group: 'neo',
+  title: 'Meropenem (ميرونام)',
+  sub: '20 أو 40 mg/kg — الفاصل حسب يوم الحياة',
+  refs: [R_MERO, R_BNFC],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'sev', label: 'شدة العدوى', unit: '', type: 'choice', req: true, choices: ['عدوى عادية — 20 mg/kg', 'عدوى شديدة — 40 mg/kg'] },
+    { key: 'dol', label: 'يوم الحياة (Day of life)', unit: '', type: 'choice', req: true, choices: ['0 – 6 أيام', '7 أيام أو أكثر'] }
+  ],
+  run: function (v) {
+    var w = +v.wt, per = String(v.sev).indexOf('40') >= 0 ? 40 : 20;
+    var mg = per * w, gap = String(v.dol).indexOf('0 – 6') >= 0 ? 12 : 8;
+    return {
+      head: per + ' mg/kg = ' + num(mg, 1) + ' mg كل ' + gap + ' ساعة',
+      steps: [
+        { t: '١. الجرعة', d: per + ' mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg/dose' },
+        { t: '٢. الفاصل', d: String(v.dol) + ' → كل ' + gap + ' ساعة' },
+        { t: '٣. في اليوم', d: num(mg * (24 / gap), 1) + ' mg/day في ' + num(24 / gap, 0) + ' جرعات' },
+        { t: '٤. التحضير', d: 'يُحل الفيال 50 mg/mL ثم يُخفف لـ20 mg/mL ويُعطى على 15–30 دقيقة' }
+      ],
+      notes: [NOTE, 'كل 1 g فيه 3.92 mmol صوديوم — احسبها لو الطفل بياخد صوديوم محدود.'],
+      refs: [R_MERO]
+    };
+  }
+});
+
+N.reg({
+  id: 'neo_caffeine', group: 'neo',
+  title: 'Caffeine citrate (كافيين)',
+  sub: 'تحميل 20 mg/kg — صيانة 5 mg/kg',
+  refs: [R_CAF, R_BNFC],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'phase', label: 'المرحلة', unit: '', type: 'choice', req: true, choices: ['جرعة تحميل 20 mg/kg', 'صيانة 5 mg/kg/day', 'تحميل تاني 10–20 mg/kg', 'صيانة أعلى 10 mg/kg/day'] }
+  ],
+  run: function (v) {
+    var w = +v.wt, p = String(v.phase), steps = [], head;
+    if (p.indexOf('تحميل 20') >= 0) {
+      var mg = 20 * w;
+      head = 'تحميل: ' + num(mg, 1) + ' mg = ' + num(mg / 20, 2) + ' mL، على 30 دقيقة';
+      steps.push({ t: '١. الحساب', d: '20 mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg من caffeine citrate (20 mg/mL) = ' + num(mg / 20, 2) + ' mL' });
+      steps.push({ t: '٢. الإعطاء', d: 'تسريب وريدي على 30 دقيقة، مرة واحدة' });
+      steps.push({ t: '٣. بعدها', d: 'الصيانة تبدأ بعد 24 ساعة من التحميل' });
+    } else if (p.indexOf('صيانة 5') >= 0) {
+      var m5 = 5 * w;
+      head = 'صيانة: ' + num(m5, 1) + ' mg = ' + num(m5 / 20, 3) + ' mL كل 24 ساعة';
+      steps.push({ t: '١. الحساب', d: '5 mg/kg/day × ' + num(w) + ' kg = ' + num(m5, 1) + ' mg/day = ' + num(m5 / 20, 3) + ' mL (20 mg/mL)' });
+      steps.push({ t: '٢. الإعطاء', d: 'كل 24 ساعة، وريدي على 10 دقايق أو فموي/أنبوب' });
+    } else if (p.indexOf('تحميل تاني') >= 0) {
+      head = 'تحميل تاني: ' + num(10 * w, 1) + '–' + num(20 * w, 1) + ' mg (' + num(10 * w / 20, 2) + '–' + num(20 * w / 20, 2) + ' mL)';
+      steps.push({ t: '١. الحساب', d: '10–20 mg/kg × ' + num(w) + ' kg = ' + num(10 * w, 1) + '–' + num(20 * w, 1) + ' mg، يعني ' + num(10 * w / 20, 2) + '–' + num(20 * w / 20, 2) + ' mL' });
+      steps.push({ t: '٢. الشرط', d: 'بعد 24 ساعة من التحميل الأول ولو الاستجابة ضعيفة، والحد الأقصى 20 mg/kg' });
+    } else {
+      head = 'صيانة أعلى: ' + num(10 * w, 1) + ' mg/day = ' + num(10 * w / 20, 2) + ' mL كل 24 ساعة';
+      steps.push({ t: '١. الحساب', d: '10 mg/kg/day × ' + num(w) + ' kg = ' + num(10 * w, 1) + ' mg = ' + num(10 * w / 20, 2) + ' mL' });
+      steps.push({ t: '٢. الشرط', d: 'تُستخدم لو الاستجابة ضعيفة، مع مراقبة مستوى الكافيين في البلازما' });
+    }
+    return {
+      head: head, steps: steps,
+      notes: ['caffeine citrate 20 mg = caffeine base 10 mg — الجدول كله بالـcitrate، لو الوصفة مكتوبة base اقسم على 2.', NOTE],
+      refs: [R_CAF]
+    };
+  }
+});
+
+N.reg({
+  id: 'neo_furo', group: 'neo',
+  title: 'Furosemide (لازكس)',
+  sub: '1–2 mg/kg — الفاصل حسب العمر الحملي',
+  refs: [R_FURO, R_BNFC],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'dose', label: 'الجرعة', unit: 'mg/kg/dose', type: 'num', min: 1, max: 2, req: true },
+    { key: 'route', label: 'الطريق', unit: '', type: 'choice', req: true, choices: ['وريدي (IV)', 'فموي / أنبوب (PO)'] },
+    { key: 'ga', label: 'العمر الحملي الحالي (PMA)', unit: '', type: 'choice', req: true, choices: ['32+6 أسبوع أو أقل', '33+0 – term', 'Term وأكبر من 30 يوم'] }
+  ],
+  run: function (v) {
+    var w = +v.wt, mg = (+v.dose) * w;
+    var iv = String(v.route).indexOf('وريدي') >= 0;
+    var vol = iv ? mg / 1 : mg / 10;
+    var gap = String(v.ga).indexOf('32+6') >= 0 ? 'كل 24 ساعة'
+      : String(v.ga).indexOf('33+0') >= 0 ? 'كل 24 ساعة (ويتمدد لـ12 ساعة لو محتاج)'
+      : 'كل 12–24 ساعة (ويتمدد لـ6–8 ساعات لو محتاج)';
+    var steps = [
+      { t: '١. الجرعة', d: num(+v.dose, 1) + ' mg/kg × ' + num(w) + ' kg = ' + num(mg, 2) + ' mg/dose' },
+      { t: '٢. الحجم', d: iv ? num(mg, 2) + ' mg ÷ 1 mg/mL (بعد التخفيف) = ' + num(vol, 2) + ' mL' : num(mg, 2) + ' mg ÷ 10 mg/mL = ' + num(vol, 2) + ' mL' },
+      { t: '٣. الفاصل', d: String(v.ga) + ' → ' + gap }
+    ];
+    if (iv) {
+      var maxMgMin = 0.5 * w;
+      steps.push({ t: '٤. أقصى سرعة', d: 'الحد الأقصى 0.5 mg/kg/min = ' + num(maxMgMin, 2) + ' mg/min → الجرعة دي لازم تاخد ' + num(mg / maxMgMin, 1) + ' دقيقة على الأقل (والجدول يقول 2–5 دقايق)' });
+    }
+    return {
+      head: num(mg, 2) + ' mg = ' + num(vol, 2) + ' mL — ' + gap,
+      steps: steps,
+      notes: [NOTE, iv ? 'التحضير الوريدي: اسحب 10 mg (1 mL) وكمّل لـ10 mL بمحلول ملح 0.9% → التركيز 1 mg/mL.' : 'الشراب 10 mg/mL.', 'راقب البوتاسيوم والإدرار والسوائل — الفوروسيميد بيفقد ماء وصوديوم وبوتاسيوم.'],
+      refs: [R_FURO]
+    };
+  }
+});
 
 };
 __mods["bot"] = function(module, exports, require) {
