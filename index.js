@@ -5,7 +5,7 @@ const __mods = {};
 const __cache = {};
 function req(p) {
   const k = String(p).replace(/^\.\//, "").replace(/^src\//, "").replace(/\.js$/, "");
-  if (k === "engine") { ["abg","fluids","doses","lab","tubes","scores","scores2","emerg","neo_tpn","neo_gluc","neo_resp","neo_inotrope","neo_drugs","neo_drugs2","neo_alert"].forEach(function(x){ req(x); }); return req("core"); }
+  if (k === "engine") { ["abg","fluids","doses","lab","tubes","scores","scores2","emerg","neo_tpn","neo_gluc","neo_resp","neo_inotrope","neo_drugs","neo_drugs2","neo_alert","neo_electro","neo_vanc","neo_gluc2"].forEach(function(x){ req(x); }); return req("core"); }
   if (__cache[k]) return __cache[k].exports;
   const m = { exports: {} };
   __cache[k] = m;
@@ -2317,6 +2317,179 @@ N.reg({
       ],
       notes: ['ممنوع لو في long QT، AV block درجة 2 أو 3، أو sick sinus. الكافيين والأمينوفيلين بيقللوا فعاليته.', 'محتاج مراقبة ECG وضغط مستمرة، وبحضور طبيب/NNP.'],
       refs: [R_AD]
+    };
+  }
+});
+
+};
+__mods["neo_electro"] = function(module, exports, require) {
+/* High-alert electrolytes: potassium chloride, sodium bicarbonate, hypertonic 3% sodium chloride.
+   Doses transcribed from the Queensland Children's Hospital resuscitation drug dosage book (CREDD). */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+
+var CREDD = "Children's Health Queensland. Children's Resuscitation Emergency Drug Dosage (CREDD), 2.5 kg edition — عمود الجرعة/kg: Potassium Chloride 0.3 mmol/kg على ساعة، Sodium Bicarbonate 8.4% 1 mmol/kg مخفّف، Sodium Chloride 3% 3 mL/kg على 10 دقايق.";
+
+N.reg({
+  id: 'neo_kcl', group: 'neo',
+  title: 'Potassium chloride (نقص البوتاسيوم)',
+  sub: '0.3 mmol/kg على ساعة',
+  refs: [CREDD],
+  fields: [{ key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true }],
+  run: function (v) {
+    var w = +v.wt, mmol = 0.3 * w, ml = mmol / 0.1;
+    return {
+      head: num(mmol, 2) + ' mmol = ' + num(ml, 1) + ' mL على ساعة',
+      steps: [
+        { t: '١. الجرعة', d: '0.3 mmol/kg × ' + num(w) + ' kg = ' + num(mmol, 2) + ' mmol' },
+        { t: '٢. الحجم', d: num(mmol, 2) + ' ÷ 0.1 mmol/mL = ' + num(ml, 1) + ' mL من محلول جاهز 10 mmol في 100 mL (0.29% NaCl) — يعني ' + num(3 * w, 1) + ' mL/kg' },
+        { t: '٣. الإعطاء', d: 'تسريب على ساعة كاملة (0.3 mmol/kg/hour). ممنوع الدفع الوريدي السريع' },
+        { t: '٤. المتابعة', d: 'أعد قياس البوتاسيوم بعد الساعة، وحد أقصى عادة 0.5 mmol/kg في المرة' }
+      ],
+      notes: ['ممنوع من غير تخفيف وممنوع push — بيسبب سكتة قلبية.', 'الأفضل عن طريق مضخة، وراقب ECG لو البوتاسيوم أقل من 2.5 أو في تغيّرات.', 'لو الطفل بلا بول كافي، راجع الطبيب قبل الإعطاء.'],
+      refs: [CREDD]
+    };
+  }
+});
+
+N.reg({
+  id: 'neo_bicarb', group: 'neo',
+  title: 'Sodium bicarbonate 8.4%',
+  sub: '1 mmol/kg مخفّف 1:1 على 5 دقايق',
+  refs: [CREDD],
+  fields: [{ key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true }],
+  run: function (v) {
+    var w = +v.wt, mmol = 1 * w, ml84 = mmol, mlTot = ml84 * 2;
+    return {
+      head: num(mmol, 2) + ' mmol = ' + num(ml84, 1) + ' mL من 8.4% تُخفف لـ' + num(mlTot, 1) + ' mL',
+      steps: [
+        { t: '١. الجرعة', d: '1 mmol/kg × ' + num(w) + ' kg = ' + num(mmol, 2) + ' mmol' },
+        { t: '٢. الحجم من 8.4%', d: '1 mmol/mL → ' + num(ml84, 1) + ' mL' },
+        { t: '٣. التخفيف', d: 'أضف حجم مساوي من ماء معقم للحقن أو دكستروز 5%: ' + num(ml84, 1) + ' + ' + num(ml84, 1) + ' = ' + num(mlTot, 1) + ' mL بتركيز 0.5 mmol/mL' },
+        { t: '٤. الإعطاء', d: 'وريدي على 5 دقايق في وريد كبير. ممنوع الخلط مع أي دواء تاني في نفس الخط — وبالأخص الكالسيوم (بيترسب)' }
+      ],
+      notes: ['مش من أول خط في الإنعاش — التهوية والدورة الدموية الأول. الاستخدام عادة لو في acidosis شديد مؤكد بالغازات.', 'في حديثي الولادة الجرعة أقل من الأطفال الأكبر (0.5–1 mmol/kg) — راجع بروتوكول الوحدة.', 'بيزوّد كربون الدم؛ لو الطفل بينفع يتنفس يخرج بسرعة — راقب الغازات بعد الجرعة.'],
+      refs: [CREDD]
+    };
+  }
+});
+
+N.reg({
+  id: 'neo_nacl3', group: 'neo',
+  title: 'Sodium chloride 3% (مركّز)',
+  sub: '3 mL/kg على 10 دقايق',
+  refs: [CREDD],
+  fields: [{ key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true }],
+  run: function (v) {
+    var w = +v.wt, ml = 3 * w, mmol = 0.5 * ml;
+    return {
+      head: num(ml, 1) + ' mL على 10 دقايق (' + num(mmol, 2) + ' mmol صوديوم)',
+      steps: [
+        { t: '١. الحجم', d: '3 mL/kg × ' + num(w) + ' kg = ' + num(ml, 1) + ' mL من محلول 3%' },
+        { t: '٢. الصوديوم', d: num(ml, 1) + ' mL × 0.5 mmol/mL = ' + num(mmol, 2) + ' mmol' },
+        { t: '٣. الإعطاء', d: 'تسريب على 10 دقايق عن طريق وريد مركزي أو وريد كبير — مش وريد طرفي صغير' },
+        { t: '٤. الاستخدام', d: 'ارتفاع ضغط الدماغي (raised ICP) أو تشنجات نقص الصوديوم الحادة' }
+      ],
+      notes: ['ممنوع في حالة الجفاف أو زيادة الصوديوم. ممنوع الوصول لصوديوم 145+ بسرعة — خطر osmotic demyelination لو التصحيح سريع.', 'محتاج مراقبة صوديوم قبل وبعد الجرعة، والأفضل مع طبيب/NNP.', 'لو الهدف تصحيح نقص الصوديوم المزمن، المعدل المطلوب أقل بكثير من جرعة التشنجات دي.'],
+      refs: [CREDD]
+    };
+  }
+});
+
+};
+__mods["neo_vanc"] = function(module, exports, require) {
+/* Vancomycin for infants 0-90 days: loading dose plus continuous infusion dosed by serum creatinine and corrected gestational age. */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+var R = "The Royal Children's Hospital Melbourne. Clinical Practice Guidelines: Vancomycin — Infants 0–90 days, continuous infusion: تحميل 15 mg/kg على ساعة، وبعدها 50 mg/kg/day (CGA ≥40 أسبوع وcreatinine <40)، 40 (CGA <40 وcreatinine <40)، 30 (creatinine 40–60)، 20 (creatinine >60).";
+
+N.reg({
+  id: 'neo_vanc', group: 'neo',
+  title: 'Vancomycin (فانكومايسين)',
+  sub: 'تحميل 15 mg/kg + تسريب مستمر',
+  refs: [R],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'cga', label: 'العمر الحملي المصحّح (CGA)', unit: 'أسبوع', type: 'num', min: 22, max: 60, req: true },
+    { key: 'cr', label: 'الكرياتينين في الدم', unit: 'micromol/L', type: 'num', min: 10, max: 400, req: true }
+  ],
+  run: function (v) {
+    var w = +v.wt, cga = +v.cga, cr = +v.cr;
+    var band, perKg;
+    if (cr < 40 && cga >= 40) { perKg = 50; band = 'creatinine <40 و CGA ≥40 أسبوع'; }
+    else if (cr < 40) { perKg = 40; band = 'creatinine <40 و CGA <40 أسبوع'; }
+    else if (cr <= 60) { perKg = 30; band = 'creatinine 40–60'; }
+    else { perKg = 20; band = 'creatinine >60'; }
+    var load = 15 * w, perDay = perKg * w, perHr = perDay / 24;
+    return {
+      head: 'تحميل ' + num(load, 1) + ' mg، وبعدها ' + num(perDay, 1) + ' mg/day = ' + num(perHr, 2) + ' mg/hr',
+      steps: [
+        { t: '١. التحميل', d: '15 mg/kg × ' + num(w) + ' kg = ' + num(load, 1) + ' mg وريدياً على ساعة كاملة' },
+        { t: '٢. اختيار الشريحة', d: 'CGA ' + num(cga, 0) + ' أسبوع و creatinine ' + num(cr, 0) + ' → ' + band + ' = ' + perKg + ' mg/kg/day' },
+        { t: '٣. جرعة اليوم', d: perKg + ' mg/kg/day × ' + num(w) + ' kg = ' + num(perDay, 1) + ' mg/day' },
+        { t: '٤. معدل التسريب', d: num(perDay, 1) + ' ÷ 24 = ' + num(perHr, 2) + ' mg/hr تسريب مستمر، يبدأ بعد جرعة التحميل' },
+        { t: '٥. المراقبة', d: 'عيّنة تركيز ثابت بعد 24–36 ساعة من بدء التسريب، الهدف 17–25 mg/L، والعينة من وصلة تانية غير وصلة التسريب' }
+      ],
+      notes: ['أقصى جرعة يومية 80 mg/kg/day من غير استشارة متخصص. لو الكرياتينين أعلى من المدى الطبيعي أو الطفل على ECMO/غسيل كلى: استشير صيدلي أو متخصص.', 'الجدول للأطفال من 0 لـ90 يوم. لو عندك بروتوكول وحدة بجدول تاني (NeoFax أو BNFc) الأرقام ممكن تختلف — التزم ببروتوكول وحدتك.', 'التسريب على ساعة كاملة مهم — السرعة بتسبب vancomycin infusion reaction.'],
+      refs: [R]
+    };
+  }
+});
+
+};
+__mods["neo_gluc2"] = function(module, exports, require) {
+/* Glucose dilution for neonatal hypoglycaemia. */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+var R_PES = 'Thornton PS, Stanley CA, De Leon DD, et al. Pediatric Endocrine Society recommendations for persistent hypoglycemia in neonates, infants and children. J Pediatr. 2015;167(2):238–245 — 2 mL/kg من D10 (200 mg/kg جلوكوز) كجرعة أولى.';
+
+N.reg({
+  id: 'neo_gluc_mix', group: 'neo',
+  title: 'تخفيف الجلوكوز (D25/D50 → D10)',
+  sub: 'إزاي تعمل D10 من المتاح',
+  refs: [R_PES],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.4, max: 10, req: true },
+    { key: 'stock', label: 'التركيز المتاح عندك', unit: '%', type: 'choice', req: true, choices: ['D25 (25%)', 'D50 (50%)'] }
+  ],
+  run: function (v) {
+    var w = +v.wt, stock = String(v.stock).indexOf('D50') >= 0 ? 50 : 25;
+    var target = 10, vol = 2 * w, stockMl = vol * target / stock, water = vol - stockMl;
+    return {
+      head: 'اعمل ' + num(vol, 1) + ' mL من D10: ' + num(stockMl, 2) + ' mL من D' + stock + ' + ' + num(water, 2) + ' mL ماء معقم للحقن',
+      steps: [
+        { t: '١. الحجم المطلوب', d: '2 mL/kg × ' + num(w) + ' kg = ' + num(vol, 1) + ' mL من D10 (يعني ' + num(0.2 * w, 2) + ' g جلوكوز)' },
+        { t: '٢. حجم الـD' + stock, d: num(vol, 1) + ' × 10 ÷ ' + stock + ' = ' + num(stockMl, 2) + ' mL' },
+        { t: '٣. الماء', d: num(vol, 1) + ' − ' + num(stockMl, 2) + ' = ' + num(water, 2) + ' mL ماء معقم للحقن (أو D5)' },
+        { t: '٤. الإعطاء', d: 'وريدي ببطء، وبعدها تسريب مستمر وإعادة قياس السكر بعد 20–30 دقيقة' }
+      ],
+      notes: ['الأفضل D10 جاهز من الشركة — الخلط في الوحدة بيزوّد خطر التلوث والخطأ الحسابي.', 'لو محتاج تركيز أعلى من 12.5% في وريد طرفي: ممنوع — يحتاج وريد مركزي.'],
+      refs: [R_PES]
+    };
+  }
+});
+
+N.reg({
+  id: 'neo_gluc_25', group: 'neo',
+  title: 'جلوكوز 25% (لو مفيش D10)',
+  sub: '0.8 mL/kg = 200 mg/kg',
+  refs: [R_PES],
+  fields: [{ key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.4, max: 10, req: true }],
+  run: function (v) {
+    var w = +v.wt, ml = 0.8 * w, ml10 = 2 * w;
+    return {
+      head: num(ml, 2) + ' mL من D25% = 200 mg/kg (تساوي ' + num(ml10, 1) + ' mL من D10)',
+      steps: [
+        { t: '١. الجلوكوز المطلوب', d: '0.2 g/kg × ' + num(w) + ' kg = ' + num(0.2 * w, 2) + ' g' },
+        { t: '٢. لو عندك D25%', d: num(0.2 * w, 2) + ' g ÷ 0.25 g/mL = ' + num(ml, 2) + ' mL' },
+        { t: '٣. لو عندك D10%', d: num(0.2 * w, 2) + ' g ÷ 0.1 g/mL = ' + num(ml10, 1) + ' mL — وده المفضّل' },
+        { t: '٤. التحذير', d: 'D25% تركيز عالي: ممنوع في وريد طرفي، وممنوع الدفع السريع — لازم تخفيف لـD10 إلا لو البروتوكول بيسمح بغير كده' }
+      ],
+      notes: ['المرجع بيوصي بـ2 mL/kg من D10 كجرعة أولى. استخدام D25 مباشرة مش هو التوصية الأصلية — الحاسبة دي بس للحساب لو D10 مش متاح.', 'التركيزات فوق 12.5% في وريد طرفي بتسبب phlebitis ونخر.'],
+      refs: [R_PES]
     };
   }
 });
