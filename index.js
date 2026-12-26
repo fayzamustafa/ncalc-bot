@@ -5,7 +5,7 @@ const __mods = {};
 const __cache = {};
 function req(p) {
   const k = String(p).replace(/^\.\//, "").replace(/^src\//, "").replace(/\.js$/, "");
-  if (k === "engine") { ["abg","fluids","doses","lab","tubes","scores","scores2","emerg","neo_tpn"].forEach(function(x){ req(x); }); return req("core"); }
+  if (k === "engine") { ["abg","fluids","doses","lab","tubes","scores","scores2","emerg","neo_tpn","neo_gluc"].forEach(function(x){ req(x); }); return req("core"); }
   if (__cache[k]) return __cache[k].exports;
   const m = { exports: {} };
   __cache[k] = m;
@@ -1764,6 +1764,100 @@ N.reg({
       ],
       notes: [NOTE_ORDER, 'ESPGHAN 2018: Na 2–5 وK 1–3 mEq/kg/day في المبتسرين حسب اليوم والعمر، والزيادة بتعتمد على وظيفة الكلى وإدرار البول.', 'البوتاسيوم ميتضافش قبل ما يتأكد إدرار البول — بروتوكول الوحدة.'],
       refs: [R_FL]
+    };
+  }
+});
+
+};
+__mods["neo_gluc"] = function(module, exports, require) {
+/* Neonatal glucose and NRP resuscitation. */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+
+var R_PES = 'Thornton PS, Stanley CA, De Leon DD, et al. Recommendations from the Pediatric Endocrine Society for evaluation and management of persistent hypoglycemia in neonates, infants, and children. J Pediatr. 2015;167(2):238–245 — 2 mL/kg من D10 وريدياً كجرعة أولى.';
+var R_NRP = 'American Academy of Pediatrics. Textbook of Neonatal Resuscitation (NRP), 8th ed. Itasca, IL: AAP; 2021 — الأدرينالين والحجم في إنعاش حديثي الولادة.';
+var R_GOM = 'Gomella TL, et al. Neonatology: Management, Procedures, On-Call Problems, Diseases, and Drugs, 8th ed. McGraw-Hill — GIR.';
+
+N.reg({
+  id: 'neo_gluc_bolus', group: 'neo',
+  title: 'علاج نقص السكر (bolus)',
+  sub: '2 mL/kg D10 وريدياً',
+  refs: [R_PES],
+  fields: [{ key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.4, max: 10, req: true }],
+  run: function (v) {
+    var ml = 2 * (+v.wt), g = 0.2 * (+v.wt);
+    return {
+      head: 'الجرعة = ' + num(ml, 1) + ' mL من D10% وريدياً',
+      steps: [
+        { t: '١. الحجم', d: '2 mL/kg × ' + num(+v.wt) + ' kg = ' + num(ml, 1) + ' mL من D10%' },
+        { t: '٢. الجلوكوز المعطى', d: '0.2 g/kg × ' + num(+v.wt) + ' kg = ' + num(g, 2) + ' g جلوكوز' }
+      ],
+      notes: ['D10% بس. لو عندك D25 أو D50 لازم تتخفف — التركيز العالي بيسبب تهيج وريد ونقص صوديوم.', 'بعد الـbolus لازم تسريب مستمر (GIR) وإعادة قياس السكر بعد 20–30 دقيقة حسب البروتوكول.'],
+      refs: [R_PES]
+    };
+  }
+});
+
+N.reg({
+  id: 'neo_dex_target', group: 'neo',
+  title: 'الدكستروز اللازم لهدف GIR',
+  sub: 'target GIR + معدل السائل → D%',
+  refs: [R_GOM, R_PES],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.4, max: 10, req: true },
+    { key: 'gir', label: 'الـGIR المستهدف', unit: 'mg/kg/min', type: 'num', min: 2, max: 15, req: true },
+    { key: 'rate', label: 'معدل السائل الكلي', unit: 'mL/hr', type: 'num', min: 0.1, max: 300, req: true }
+  ],
+  run: function (v) {
+    var dex = ((+v.gir) * 6 * (+v.wt)) / (+v.rate);
+    var dex2 = Math.round(dex * 2) / 2;
+    return {
+      head: 'لازم محلول D' + num(dex, 1) + '% (تقريباً D' + num(dex2, 1) + '%)',
+      steps: [{ t: '١. الحساب', d: 'D% = (GIR × 6 × وزن) ÷ معدل السائل = (' + num(+v.gir, 1) + ' × 6 × ' + num(+v.wt) + ') ÷ ' + num(+v.rate, 1) + ' = ' + num(dex, 2) + '%' }],
+      notes: ['لو الناتج أعلى من 12.5% لازم خط مركزي — التركيزات العالية من الخط الطرفي بتسبب phlebitis.', 'التركيزات المتاحة عملياً 5% و10% و12.5%؛ التخفيف يحسب بمعادلة C1V1 = C2V2.'],
+      refs: [R_GOM, R_PES]
+    };
+  }
+});
+
+N.reg({
+  id: 'nrp_adrenaline', group: 'neo',
+  title: 'NRP — أدرينالين',
+  sub: '0.01–0.03 mg/kg وريدياً',
+  refs: [R_NRP],
+  fields: [{ key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true }],
+  run: function (v) {
+    var w = +v.wt;
+    var mgLo = 0.01 * w, mgHi = 0.03 * w;
+    var mlLo = mgLo / 0.1, mlHi = mgHi / 0.1;   // 0.1 mg/mL = 1:10,000
+    var etLo = 0.5 * w, etHi = 1 * w;
+    return {
+      head: 'وريدياً: ' + num(mlLo, 2) + '–' + num(mlHi, 2) + ' mL من 1:10,000',
+      steps: [
+        { t: '١. الجرعة بالملليجرام', d: '0.01–0.03 mg/kg × ' + num(w) + ' kg = ' + num(mgLo, 3) + '–' + num(mgHi, 3) + ' mg' },
+        { t: '٢. الحجم وريدياً/داخل العظم', d: 'التركيز 0.1 mg/mL (1:10,000): ' + num(mgLo, 3) + ' ÷ 0.1 = ' + num(mlLo, 2) + ' mL، و' + num(mgHi, 3) + ' ÷ 0.1 = ' + num(mlHi, 2) + ' mL' },
+        { t: '٣. عن طريق الأنبوبة (ETT)', d: '0.05–0.1 mg/kg = ' + num(0.05 * w, 3) + '–' + num(0.1 * w, 3) + ' mg = ' + num(etLo, 2) + '–' + num(etHi, 2) + ' mL من 1:10,000' }
+      ],
+      notes: ['NRP 8th ed: الأدرينالين بعد ضغطات صدرية كافية مع تهوية فعالة. الوريد/داخل العظم أفضل من الأنبوبة.', 'الأنبوبة بتتعمل مرة واحدة كحد أقصى حسب NRP، والتركيز لازم يكون 1:10,000 مش 1:1,000.'],
+      refs: [R_NRP]
+    };
+  }
+});
+
+N.reg({
+  id: 'nrp_volume', group: 'neo',
+  title: 'NRP — سائل زيادة الحجم',
+  sub: '10 mL/kg وريدياً',
+  refs: [R_NRP],
+  fields: [{ key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true }],
+  run: function (v) {
+    var ml = 10 * (+v.wt);
+    return {
+      head: 'الحجم = ' + num(ml, 1) + ' mL وريدياً على 5–10 دقايق',
+      steps: [{ t: '١. الحساب', d: '10 mL/kg × ' + num(+v.wt) + ' kg = ' + num(ml, 1) + ' mL' }],
+      notes: ['NRP 8th ed: محلول ملح 0.9% أو دم O سالب لو متاح. بيتكرر حسب الاستجابة وبروتوكول الوحدة.', 'الإعطاء السريع في المبتسر بيرفع خطر نزيف المخ — 5–10 دقايق على الأقل.'],
+      refs: [R_NRP]
     };
   }
 });
