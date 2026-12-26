@@ -5,7 +5,7 @@ const __mods = {};
 const __cache = {};
 function req(p) {
   const k = String(p).replace(/^\.\//, "").replace(/^src\//, "").replace(/\.js$/, "");
-  if (k === "engine") { ["abg","fluids","doses","lab","tubes","scores","scores2","emerg","neo_tpn","neo_gluc","neo_resp","neo_inotrope","neo_drugs","neo_drugs2"].forEach(function(x){ req(x); }); return req("core"); }
+  if (k === "engine") { ["abg","fluids","doses","lab","tubes","scores","scores2","emerg","neo_tpn","neo_gluc","neo_resp","neo_inotrope","neo_drugs","neo_drugs2","neo_alert"].forEach(function(x){ req(x); }); return req("core"); }
   if (__cache[k]) return __cache[k].exports;
   const m = { exports: {} };
   __cache[k] = m;
@@ -43,7 +43,7 @@ var GROUPS = [
   { id: 'lab',    title: 'معمل وجسم (Lab & body)',           emoji: '🧪' },
   { id: 'tubes',  title: 'أنابيب (Tubes)',                   emoji: '🩺' },
   { id: 'scores', title: 'مقاييس (Scores)',                  emoji: '📊' },
-  { id: 'emerg',  title: 'طوارئ (Emergency)',                emoji: '🚨' }
+  { id: 'emerg',  title: 'طوارئ (Emergency)',                emoji: '🚑' }
 ];
 
 module.exports = {
@@ -2240,6 +2240,83 @@ N.reg({
       ],
       notes: [NOTE, 'الدواعي في الـSmPC: وقاية وعلاج النزف حول البطينات في حديثي الولادة أقل من 1.5 kg، ويُعطى خلال ساعة من الولادة.', 'يوقف لو حصلت حرارة. يحتوي على sodium metabisulphite — خطر حساسية، ويتجنب في الربو المؤكد.'],
       refs: [R_ETA]
+    };
+  }
+});
+
+};
+__mods["neo_alert"] = function(module, exports, require) {
+/* Neonatal high-alert drugs: calcium gluconate and adenosine, transcribed from the neonatal monographs. */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+
+var R_CA = 'Queensland Clinical Guidelines. Neonatal medicine: Calcium gluconate (NeoMedQ). Clinical Excellence Queensland — 0.11 mmol/kg (0.5 mL/kg) في الحالة الحادة على 5 دقايق، وصيانة 0.44–2.2 mmol/kg/day.';
+var R_AD = 'Queensland Clinical Guidelines. Neonatal medicine: Adenosine (NeoMedQ). Clinical Excellence Queensland — 0.1 mg/kg بلعة سريعة، وأقصى جرعة واحدة 0.3 mg/kg.';
+
+N.reg({
+  id: 'neo_caglu', group: 'neo',
+  title: 'Calcium gluconate 10%',
+  sub: '0.5 mL/kg حاد — على 5 دقايق',
+  refs: [R_CA],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'mode', label: 'الاستخدام', unit: '', type: 'choice', req: true, choices: ['حالة حادة (hypocalcaemia / hyperkalaemia)', 'صيانة يومية'] }
+  ],
+  run: function (v) {
+    var w = +v.wt, acute = String(v.mode).indexOf('حالة حادة') >= 0;
+    if (acute) {
+      var mmol = 0.11 * w, ml = 0.5 * w;
+      return {
+        head: num(ml, 2) + ' mL من 10% (' + num(mmol, 3) + ' mmol) على 5 دقايق',
+        steps: [
+          { t: '١. الجرعة', d: '0.11 mmol/kg × ' + num(w) + ' kg = ' + num(mmol, 3) + ' mmol' },
+          { t: '٢. الحجم', d: num(mmol, 3) + ' ÷ 0.22 mmol/mL = ' + num(ml, 2) + ' mL من محلول 10% (0.5 mL/kg)' },
+          { t: '٣. الإعطاء', d: 'وريدي على 5 دقايق، من غير تخفيف أو مع حجم مساوي من محلول متوافق. في حالة السكتة القلبية بلعة سريعة' },
+          { t: '٤. التكرار', d: 'في نقص الكالسيوم: كل 6 ساعات حسب الحاجة. لو في تغيّرات ECG: جرعة تانية بعد 5 دقايق من نهاية الجرعة الأولى' }
+        ],
+        notes: ['تحت إشراف طبيب/NNP. راقب ECG ومكان الحقن — التسرب بيسبب necrosis وتكلس.', 'لا يُخلط مع البيكربونات في نفس الخط — بيترسب.'],
+        refs: [R_CA]
+      };
+    }
+    var perDay = 0.66 * w, mlDay = 3 * w;
+    return {
+      head: 'صيانة: ' + num(perDay, 2) + ' mmol/day = ' + num(mlDay, 1) + ' mL/day (' + num(mlDay / 24, 2) + ' mL/hr)',
+      steps: [
+        { t: '١. الجرعة', d: '0.66 mmol/kg/day × ' + num(w) + ' kg = ' + num(perDay, 2) + ' mmol/day' },
+        { t: '٢. الحجم', d: num(perDay, 2) + ' ÷ 0.22 = ' + num(mlDay, 1) + ' mL/day من 10%' },
+        { t: '٣. المعدل', d: num(mlDay, 1) + ' ÷ 24 = ' + num(mlDay / 24, 2) + ' mL/hr مع سوائل الصيانة' },
+        { t: '٤. المدى', d: 'المدى المنشور 0.44–2.2 mmol/kg/day = ' + num(0.44 * w, 2) + '–' + num(2.2 * w, 2) + ' mmol/day، ويُعدّل على الكالسيوم المتأين والـECG' }
+      ],
+      notes: ['البداية 0.66 mmol/kg/day (3 mL/kg/day) حسب المونوجراف.'],
+      refs: [R_CA]
+    };
+  }
+});
+
+N.reg({
+  id: 'neo_adenosine', group: 'crit',
+  title: 'Adenosine (SVT)',
+  sub: '0.1 mg/kg بلعة سريعة + flush',
+  refs: [R_AD],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 40, req: true },
+    { key: 'n', label: 'رقم الجرعة', unit: '', type: 'choice', req: true, choices: ['الأولى — 0.1 mg/kg', 'التانية — 0.15 mg/kg', 'التالتة — 0.2 mg/kg', 'الرابعة — 0.25 mg/kg', 'الخامسة — 0.3 mg/kg (الحد الأقصى)'] }
+  ],
+  run: function (v) {
+    var w = +v.wt, s = String(v.n);
+    var per = s.indexOf('0.1') >= 0 ? 0.1 : s.indexOf('0.15') >= 0 ? 0.15 : s.indexOf('0.2') >= 0 ? 0.2 : s.indexOf('0.25') >= 0 ? 0.25 : 0.3;
+    var mg = per * w, ml = mg / 3;
+    return {
+      head: num(mg, 2) + ' mg = ' + num(ml, 2) + ' mL بلعة سريعة + flush',
+      steps: [
+        { t: '١. الجرعة', d: num(per, 2) + ' mg/kg × ' + num(w) + ' kg = ' + num(mg, 2) + ' mg' },
+        { t: '٢. الحجم', d: num(mg, 2) + ' ÷ 3 mg/mL (الأمبول 6 mg/2 mL) = ' + num(ml, 2) + ' mL، أو تُخفف لـ0.3 mg/mL لو الحجم صغير' },
+        { t: '٣. الإعطاء', d: 'بلعة وريدية سريعة على 1–2 ثانية، وبعدها فوراً بلعة محلول ملح 0.9% (flush). استخدم أقرب وصلة وريدية للطفل، وممنوع من الـsilastic CVL' },
+        { t: '٤. التكرار', d: 'لو ما وقفش الـSVT: كرر بعد 1–2 دقيقة بزيادة 0.05–0.1 mg/kg كل مرة، وأقصى جرعة واحدة 0.3 mg/kg = ' + num(0.3 * w, 2) + ' mg' }
+      ],
+      notes: ['ممنوع لو في long QT، AV block درجة 2 أو 3، أو sick sinus. الكافيين والأمينوفيلين بيقللوا فعاليته.', 'محتاج مراقبة ECG وضغط مستمرة، وبحضور طبيب/NNP.'],
+      refs: [R_AD]
     };
   }
 });
