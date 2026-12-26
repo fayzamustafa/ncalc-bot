@@ -5,7 +5,7 @@ const __mods = {};
 const __cache = {};
 function req(p) {
   const k = String(p).replace(/^\.\//, "").replace(/^src\//, "").replace(/\.js$/, "");
-  if (k === "engine") { ["abg","fluids","doses","lab","tubes","scores","scores2","emerg","neo_tpn","neo_gluc"].forEach(function(x){ req(x); }); return req("core"); }
+  if (k === "engine") { ["abg","fluids","doses","lab","tubes","scores","scores2","emerg","neo_tpn","neo_gluc","neo_resp"].forEach(function(x){ req(x); }); return req("core"); }
   if (__cache[k]) return __cache[k].exports;
   const m = { exports: {} };
   __cache[k] = m;
@@ -1858,6 +1858,68 @@ N.reg({
       steps: [{ t: '١. الحساب', d: '10 mL/kg × ' + num(+v.wt) + ' kg = ' + num(ml, 1) + ' mL' }],
       notes: ['NRP 8th ed: محلول ملح 0.9% أو دم O سالب لو متاح. بيتكرر حسب الاستجابة وبروتوكول الوحدة.', 'الإعطاء السريع في المبتسر بيرفع خطر نزيف المخ — 5–10 دقايق على الأقل.'],
       refs: [R_NRP]
+    };
+  }
+});
+
+};
+__mods["neo_resp"] = function(module, exports, require) {
+/* Neonatal / paediatric respiratory indices. */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+
+var R_PALICC = 'Khemani RG, Smith LS, Zimmerman JJ, Erickson S; PALICC Group. Pediatric acute respiratory distress syndrome: definition, incidence, and epidemiology. Pediatr Crit Care Med. 2015;16(5 Suppl 1):S23–S40 — تعريف OI و OSI.';
+var R_MECH = 'West JB. Respiratory Physiology: The Essentials, 10th ed. Wolters Kluwer — متوسط ضغط مجرى الهواء من إعدادات الفنتليتور.';
+
+N.reg({
+  id: 'oi', group: 'tubes',
+  title: 'Oxygenation index (OI)',
+  sub: 'MAP × FiO2 × 100 ÷ PaO2',
+  refs: [R_PALICC],
+  fields: [
+    { key: 'map', label: 'Mean airway pressure', unit: 'cmH2O', type: 'num', min: 1, max: 40, req: true },
+    { key: 'fio2', label: 'FiO2', unit: '%', type: 'num', min: 21, max: 100, req: true },
+    { key: 'pao2', label: 'PaO2', unit: 'mmHg', type: 'num', min: 20, max: 500, req: true },
+    { key: 'spo2', label: 'SpO2 (لو عايز OSI)', unit: '%', type: 'num', min: 50, max: 100, req: false }
+  ],
+  run: function (v) {
+    var oi = ((+v.map) * (+v.fio2) * 100) / (+v.pao2);
+    var steps = [
+      { t: '١. الحساب', d: 'OI = (MAP × FiO2 × 100) ÷ PaO2 = (' + num(+v.map, 1) + ' × ' + num(+v.fio2, 0) + ' × 100) ÷ ' + num(+v.pao2, 0) + ' = ' + num(oi, 1) },
+      { t: '٢. القراءة', d: oi < 5 ? 'أقل من 5 → مرض خفيف' : oi < 15 ? '5–15 → متوسط' : oi < 25 ? '15–25 → شديد' : 'أكبر من 25 → شديد جداً (فكر في ECMO حسب البروتوكول)' }
+    ];
+    var head = 'OI = ' + num(oi, 1);
+    if (v.spo2) {
+      var osi = ((+v.map) * (+v.fio2) * 100) / (+v.spo2);
+      head += ' — OSI = ' + num(osi, 1);
+      steps.push({ t: '٣. OSI', d: '(MAP × FiO2 × 100) ÷ SpO2 = ' + num(osi, 1) + ' (بيتسخدم بدل OI لو مفيش PaO2)' });
+    }
+    return { head: head, steps: steps, notes: ['الـOI بيتحسب على MAP من الفنتليتور، فلو الطفل على CPAP أو هوا مفيش OI معنى.'], refs: [R_PALICC] };
+  }
+});
+
+N.reg({
+  id: 'map_vent', group: 'tubes',
+  title: 'Mean airway pressure',
+  sub: 'من إعدادات الفنتليتور',
+  refs: [R_MECH],
+  fields: [
+    { key: 'pip', label: 'PIP', unit: 'cmH2O', type: 'num', min: 5, max: 60, req: true },
+    { key: 'peep', label: 'PEEP', unit: 'cmH2O', type: 'num', min: 0, max: 20, req: true },
+    { key: 'ti', label: 'زمن الشهيق Ti', unit: 'ثانية', type: 'num', min: 0.1, max: 3, req: true },
+    { key: 'te', label: 'زمن الزفير Te', unit: 'ثانية', type: 'num', min: 0.1, max: 5, req: true }
+  ],
+  run: function (v) {
+    var map = ((+v.pip) * (+v.ti) + (+v.peep) * (+v.te)) / ((+v.ti) + (+v.te));
+    return {
+      head: 'MAP = ' + num(map, 1) + ' cmH2O',
+      steps: [
+        { t: '١. المعادلة', d: 'MAP = (PIP × Ti + PEEP × Te) ÷ (Ti + Te)' },
+        { t: '٢. بالأرقام', d: '(' + num(+v.pip, 0) + ' × ' + num(+v.ti, 2) + ' + ' + num(+v.peep, 0) + ' × ' + num(+v.te, 2) + ') ÷ (' + num(+v.ti, 2) + ' + ' + num(+v.te, 2) + ') = ' + num(map, 1) + ' cmH2O' }
+      ],
+      notes: ['التقريب ده على منحنى مربع؛ أجهزة كتير بتعرض MAP مقاس مباشرة وهو الأدق. لو الجهاز بيعرضه، استخدمه.'],
+      refs: [R_MECH]
     };
   }
 });
