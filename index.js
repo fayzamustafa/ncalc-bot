@@ -35,6 +35,7 @@ function dg(a, b) { return a + '–' + b; }
 var DISCLAIMER = 'دي حاسبة مساعدة — راجع الناتج على بروتوكول وحدتك قبل ما تعتمد عليه.';
 
 var GROUPS = [
+  { id: 'neo',    title: 'حديثو الولادة (Neonatal)',         emoji: '🍼' },
   { id: 'abg',    title: 'غازات الدم (ABG)',                emoji: '🫁' },
   { id: 'fluids', title: 'سوائل وخطوط (Fluids & lines)',     emoji: '💧' },
   { id: 'doses',  title: 'جرعات (Doses)',                    emoji: '💊' },
@@ -1636,7 +1637,7 @@ var R_GOM = 'Gomella TL, et al. Neonatology: Management, Procedures, On-Call Pro
 var NOTE_ORDER = 'ده حساب على النظام اللي مكتوب في الوصفة. البوت مش بيوصف تركيب TPN، والتركيب النهائي مسؤولية الصيدلية والطبيب.';
 
 N.reg({
-  id: 'tpn_aa', group: 'doses',
+  id: 'tpn_aa', group: 'neo',
   title: 'TPN — أحماض أمينية',
   sub: 'amino acids g/kg/day → g و mL',
   refs: [R_AA],
@@ -1660,7 +1661,7 @@ N.reg({
 });
 
 N.reg({
-  id: 'tpn_lipid', group: 'doses',
+  id: 'tpn_lipid', group: 'neo',
   title: 'TPN — دهون',
   sub: 'lipids g/kg/day → mL و kcal',
   refs: [R_LIP],
@@ -1686,7 +1687,7 @@ N.reg({
 });
 
 N.reg({
-  id: 'tpn_dex', group: 'doses',
+  id: 'tpn_dex', group: 'neo',
   title: 'TPN — دكستروز',
   sub: 'D% + معدل → g/day و kcal و GIR',
   refs: [R_EN, R_GOM],
@@ -1713,7 +1714,7 @@ N.reg({
 });
 
 N.reg({
-  id: 'tpn_kcal', group: 'doses',
+  id: 'tpn_kcal', group: 'neo',
   title: 'TPN — إجمالي السعرات',
   sub: 'kcal/kg/day',
   refs: [R_EN],
@@ -1741,7 +1742,7 @@ N.reg({
 });
 
 N.reg({
-  id: 'tpn_lytes', group: 'doses',
+  id: 'tpn_lytes', group: 'neo',
   title: 'TPN — إلكتروليتات',
   sub: 'mEq/kg/day → mEq و mL',
   refs: [R_FL],
