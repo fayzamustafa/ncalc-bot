@@ -1929,7 +1929,10 @@ http.createServer(async function (req, res) {
   if (url.pathname === '/setup') {
     var key = process.env.SETUP_KEY || '';
     if (!key || url.searchParams.get('key') !== key) { res.writeHead(403); return res.end('forbidden'); }
-    var r = await fetch(API + 'setWebhook?url=' + encodeURIComponent(url.origin + '/tg'));
+    var proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
+    var host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+    var origin = proto + '://' + host;
+    var r = await fetch(API + 'setWebhook?url=' + encodeURIComponent(origin + '/tg'));
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(await r.text());
   }
