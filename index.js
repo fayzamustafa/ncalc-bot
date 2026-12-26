@@ -5,7 +5,7 @@ const __mods = {};
 const __cache = {};
 function req(p) {
   const k = String(p).replace(/^\.\//, "").replace(/^src\//, "").replace(/\.js$/, "");
-  if (k === "engine") { ["abg","fluids","doses","lab","tubes","scores","scores2","emerg","neo_tpn","neo_gluc","neo_resp","neo_inotrope","neo_drugs"].forEach(function(x){ req(x); }); return req("core"); }
+  if (k === "engine") { ["abg","fluids","doses","lab","tubes","scores","scores2","emerg","neo_tpn","neo_gluc","neo_resp","neo_inotrope","neo_drugs","neo_drugs2"].forEach(function(x){ req(x); }); return req("core"); }
   if (__cache[k]) return __cache[k].exports;
   const m = { exports: {} };
   __cache[k] = m;
@@ -2119,6 +2119,127 @@ N.reg({
       steps: steps,
       notes: [NOTE, iv ? 'التحضير الوريدي: اسحب 10 mg (1 mL) وكمّل لـ10 mL بمحلول ملح 0.9% → التركيز 1 mg/mL.' : 'الشراب 10 mg/mL.', 'راقب البوتاسيوم والإدرار والسوائل — الفوروسيميد بيفقد ماء وصوديوم وبوتاسيوم.'],
       refs: [R_FURO]
+    };
+  }
+});
+
+};
+__mods["neo_drugs2"] = function(module, exports, require) {
+/* Neonatal drugs, second set: levetiracetam, tranexamic acid, etamsylate. */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+
+var R_LEV = 'Queensland Clinical Guidelines. Neonatal medicine: Levetiracetam (NeoMedQ). Clinical Excellence Queensland — تحميل 20 mg/kg، صيانة 10 mg/kg كل 12 ساعة، وأقصى 40–60 mg/kg/day.';
+var R_TXA = 'Australasian Neonatal Medicines Formulary (ANMF). Tranexamic acid, neonatal monograph v1.0 (2024), Royal Hospital for Women, NSW Health — 10–15 mg/kg/dose، وتسريب 1–5 mg/kg/hour للنزيف الجراحي.';
+var R_ETA = 'Health Products Regulatory Authority (Ireland). Dicynene (etamsylate) 250 mg/2 mL solution for injection, Summary of Product Characteristics — 12.5 mg/kg كل 6 ساعات لأول 4 أيام في حديثي الولادة أقل من 1.5 kg.';
+var R_BNFC = 'BNF for Children (current edition), BMJ Group / RPS / RCPCH — الحساب من التركيز للحجم.';
+
+var NOTE = 'الجرعة والفاصل من الجدول المنشور المكتوب فوق. البوت مابيعدّلش ومابيوصفش.';
+
+N.reg({
+  id: 'neo_lev', group: 'neo',
+  title: 'Levetiracetam (تيراتام)',
+  sub: 'تحميل 20 mg/kg — صيانة 10 mg/kg q12h',
+  refs: [R_LEV, R_BNFC],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'phase', label: 'المرحلة', unit: '', type: 'choice', req: true, choices: ['تحميل 20 mg/kg', 'صيانة 10 mg/kg كل 12 ساعة', 'حالة صرعية 40 mg/kg'] },
+    { key: 'route', label: 'الطريق', unit: '', type: 'choice', req: true, choices: ['وريدي (IV)', 'فموي / أنبوب'] }
+  ],
+  run: function (v) {
+    var w = +v.wt, iv = String(v.route).indexOf('وريدي') >= 0, p = String(v.phase);
+    if (p.indexOf('تحميل') >= 0) {
+      var mg = 20 * w;
+      return {
+        head: 'تحميل: ' + num(mg, 1) + ' mg' + (iv ? ' (' + num(mg / 15, 2) + ' mL من 15 mg/mL) على 15 دقيقة' : ''),
+        steps: [
+          { t: '١. الجرعة', d: '20 mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg' },
+          iv ? { t: '٢. الحجم', d: num(mg, 1) + ' ÷ 15 mg/mL = ' + num(mg / 15, 2) + ' mL (تخفيف 300 mg لـ20 mL بمحلول ملح)' } : { t: '٢. الطريق', d: 'فموي/أنبوب بنفس الجرعة، من غير اعتبار للرضعات' },
+          { t: '٣. بعدها', d: 'الصيانة 10 mg/kg كل 12 ساعة تبدأ بعد 12 ساعة' }
+        ],
+        notes: [NOTE, 'المصدر: مونوجراف Levetiracetam لحديثي الولادة، مبني على جداول منشورة. لو التشخيص مش مؤكد (نوبات) راجع الطبيب.'],
+        refs: [R_LEV]
+      };
+    }
+    if (p.indexOf('حالة صرعية') >= 0) {
+      var m40 = 40 * w;
+      return {
+        head: 'حالة صرعية: ' + num(m40, 1) + ' mg وريدياً على 5 دقايق (50 mg/mL)',
+        steps: [
+          { t: '١. الجرعة', d: '40 mg/kg × ' + num(w) + ' kg = ' + num(m40, 1) + ' mg' },
+          { t: '٢. الحجم', d: num(m40, 1) + ' ÷ 50 mg/mL = ' + num(m40 / 50, 2) + ' mL (تخفيف 250 mg لـ5 mL)' },
+          { t: '٣. لو مفيش استجابة', d: 'بعد 20 دقيقة جرعة إضافية 20 mg/kg = ' + num(20 * w, 1) + ' mg' }
+        ],
+        notes: [NOTE],
+        refs: [R_LEV]
+      };
+    }
+    var m10 = 10 * w;
+    return {
+      head: 'صيانة: ' + num(m10, 1) + ' mg كل 12 ساعة = ' + num(m10 * 2, 1) + ' mg/day',
+      steps: [
+        { t: '١. الجرعة الواحدة', d: '10 mg/kg × ' + num(w) + ' kg = ' + num(m10, 1) + ' mg كل 12 ساعة' },
+        iv ? { t: '٢. الحجم', d: num(m10, 1) + ' ÷ 15 mg/mL = ' + num(m10 / 15, 2) + ' mL على 15 دقيقة' } : { t: '٢. الطريق', d: 'فموي/أنبوب' },
+        { t: '٣. السقف', d: 'الزيادة 10 mg/kg/day حسب الاستجابة، والأقصى 40–60 mg/kg/day = ' + num(40 * w, 1) + '–' + num(60 * w, 1) + ' mg/day' }
+      ],
+      notes: [NOTE],
+      refs: [R_LEV]
+    };
+  }
+});
+
+N.reg({
+  id: 'neo_txa', group: 'neo',
+  title: 'Tranexamic acid (كابرون)',
+  sub: '10–15 mg/kg — تحميل على 15 دقيقة',
+  refs: [R_TXA, R_BNFC],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'dose', label: 'جرعة التحميل', unit: 'mg/kg', type: 'num', min: 10, max: 15, req: true },
+    { key: 'maint', label: 'تسريب مستمر (اختياري)', unit: 'mg/kg/hour', type: 'num', min: 1, max: 5, req: false }
+  ],
+  run: function (v) {
+    var w = +v.wt, mg = (+v.dose) * w;
+    var steps = [
+      { t: '١. جرعة التحميل', d: num(+v.dose, 1) + ' mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg' },
+      { t: '٢. الحجم', d: num(mg, 1) + ' ÷ 10 mg/mL = ' + num(mg / 10, 2) + ' mL (100 mg في 10 mL بمحلول ملح)' },
+      { t: '٣. الإعطاء', d: 'تسريب وريدي على 15 دقيقة' }
+    ];
+    var head = 'تحميل: ' + num(mg, 1) + ' mg = ' + num(mg / 10, 2) + ' mL على 15 دقيقة';
+    if (v.maint) {
+      var mh = (+v.maint) * w;
+      head += ' — تسريب ' + num(mh, 1) + ' mg/hr = ' + num(mh / 10, 2) + ' mL/hr';
+      steps.push({ t: '٤. التسريب المستمر', d: num(+v.maint, 1) + ' mg/kg/hour × ' + num(w) + ' kg = ' + num(mh, 1) + ' mg/hr ÷ 10 mg/mL = ' + num(mh / 10, 2) + ' mL/hr (500 mg في 50 mL)' });
+    }
+    return {
+      head: head, steps: steps,
+      notes: [NOTE, 'التسريب المستمر للنزيف الجراحي فقط حسب المونوجراف؛ للنزيف غير الجراحي مفيش دليل كافي.', 'يتجنب في القصور الكلوي الشديد، وقلل الجرعة في المتوسط.'],
+      refs: [R_TXA]
+    };
+  }
+});
+
+N.reg({
+  id: 'neo_etam', group: 'neo',
+  title: 'Etamsylate (دايسينون)',
+  sub: '12.5 mg/kg كل 6 ساعات — أول 4 أيام',
+  refs: [R_ETA, R_BNFC],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 5, req: true },
+    { key: 'conc', label: 'تركيز الأمبول', unit: 'mg/mL', type: 'num', min: 10, max: 300, req: true }
+  ],
+  run: function (v) {
+    var w = +v.wt, mg = 12.5 * w, ml = mg / (+v.conc);
+    return {
+      head: '12.5 mg/kg = ' + num(mg, 1) + ' mg (' + num(ml, 2) + ' mL) كل 6 ساعات',
+      steps: [
+        { t: '١. الجرعة', d: '12.5 mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg' },
+        { t: '٢. الحجم', d: num(mg, 1) + ' ÷ ' + num(+v.conc, 0) + ' mg/mL = ' + num(ml, 2) + ' mL' },
+        { t: '٣. الجدول', d: 'كل 6 ساعات لمدة 4 أيام = ' + num(mg * 4, 1) + ' mg/day، و' + num(mg * 16, 1) + ' mg إجمالي الأربع أيام' }
+      ],
+      notes: [NOTE, 'الدواعي في الـSmPC: وقاية وعلاج النزف حول البطينات في حديثي الولادة أقل من 1.5 kg، ويُعطى خلال ساعة من الولادة.', 'يوقف لو حصلت حرارة. يحتوي على sodium metabisulphite — خطر حساسية، ويتجنب في الربو المؤكد.'],
+      refs: [R_ETA]
     };
   }
 });
