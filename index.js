@@ -37,6 +37,7 @@ var DISCLAIMER = 'دي حاسبة مساعدة — راجع الناتج على 
 var GROUPS = [
   { id: 'neo',    title: 'حديثو الولادة (Neonatal)',         emoji: '🍼' },
   { id: 'abg',    title: 'غازات الدم (ABG)',                emoji: '🫁' },
+  { id: 'crit',   title: 'رعاية حرجة (Critical care)',        emoji: '🚨' },
   { id: 'fluids', title: 'سوائل وخطوط (Fluids & lines)',     emoji: '💧' },
   { id: 'doses',  title: 'جرعات (Doses)',                    emoji: '💊' },
   { id: 'lab',    title: 'معمل وجسم (Lab & body)',           emoji: '🧪' },
@@ -1926,56 +1927,53 @@ N.reg({
 
 };
 __mods["neo_inotrope"] = function(module, exports, require) {
-/* Neonatal inotropes: dose ↔ rate, both directions from one entry. */
+/* Critical-care infusions: one entry per drug so it can be found by brand at the bedside. */
 'use strict';
 var N = require('./core.js');
 var num = N.num;
 
-var R_SEP = 'Evans L, Rhodes A, Alhazzani W, et al. Surviving Sepsis Campaign: International Guidelines for Management of Sepsis and Septic Shock 2021. Crit Care Med. 2021;49(11):e1063–e1143 — الأدرينالين والنورأدرينالين والدوبامين في الصدمة.';
-var R_GOM = 'Gomella TL, et al. Neonatology: Management, Procedures, On-Call Problems, Diseases, and Drugs, 8th ed. McGraw-Hill — الدوبامين والدوبوتامين في حديثي الولادة وحساب التسريب.';
+var R_SEP = 'Evans L, Rhodes A, Alhazzani W, et al. Surviving Sepsis Campaign: International Guidelines for Management of Sepsis and Septic Shock 2021. Crit Care Med. 2021;49(11):e1063–e1143.';
+var R_GOM = 'Gomella TL, et al. Neonatology: Management, Procedures, On-Call Problems, Diseases, and Drugs, 8th ed. McGraw-Hill — الدوبامين والدوبوتامين في حديثي الولادة.';
 var R_BNF = 'BNF for Children (current edition), BMJ Group / RPS / RCPCH — حساب معدل التسريب من الجرعة والتركيز.';
 
-N.reg({
-  id: 'inotrope', group: 'neo',
-  title: 'مقويات القلب (inotropes)',
-  sub: 'mcg/kg/min ↔ mL/hr',
-  refs: [R_SEP, R_GOM, R_BNF],
-  fields: [
-    { key: 'drug', label: 'الدواء', unit: '', type: 'choice', req: true, choices: ['Dopamine', 'Dobutamine', 'Adrenaline', 'Noradrenaline'] },
-    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 120, req: true },
-    { key: 'conc', label: 'تركيز المحلول', unit: 'mcg/mL', type: 'num', min: 1, max: 10000, req: true },
-    { key: 'dose', label: 'الجرعة (لو معاك)', unit: 'mcg/kg/min', type: 'num', min: 0.001, max: 100, req: false },
-    { key: 'rate', label: 'السرعة (لو معاك)', unit: 'mL/hr', type: 'num', min: 0.01, max: 500, req: false }
-  ],
-  run: function (v) {
-    var w = +v.wt, conc = +v.conc, steps = [];
-    var rate = null, dose = null;
-    if (v.dose !== undefined && v.dose !== '') {
-      dose = +v.dose;
-      rate = dose * w * 60 / conc;
-      steps.push({ t: '١. من الجرعة للسرعة', d: 'mL/hr = (mcg/kg/min × kg × 60) ÷ تركيز mcg/mL = (' + num(dose, 3) + ' × ' + num(w) + ' × 60) ÷ ' + num(conc, 2) + ' = ' + num(rate, 2) + ' mL/hr' });
+function make(id, title, sub, drugLabel, central) {
+  N.reg({
+    id: id, group: 'crit',
+    title: title,
+    sub: sub,
+    refs: [R_SEP, R_GOM, R_BNF],
+    fields: [
+      { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 120, req: true },
+      { key: 'conc', label: 'تركيز المحلول', unit: 'mcg/mL', type: 'num', min: 1, max: 10000, req: true },
+      { key: 'dose', label: 'الجرعة (لو معاك)', unit: 'mcg/kg/min', type: 'num', min: 0.001, max: 100, req: false },
+      { key: 'rate', label: 'السرعة (لو معاك)', unit: 'mL/hr', type: 'num', min: 0.01, max: 500, req: false }
+    ],
+    run: function (v) {
+      var w = +v.wt, conc = +v.conc, steps = [], dose = null, rate = null;
+      if (v.dose !== undefined && v.dose !== '') {
+        dose = +v.dose;
+        rate = dose * w * 60 / conc;
+        steps.push({ t: '١. من الجرعة للسرعة', d: 'mL/hr = (mcg/kg/min × kg × 60) ÷ تركيز = (' + num(dose, 3) + ' × ' + num(w) + ' × 60) ÷ ' + num(conc, 2) + ' = ' + num(rate, 2) + ' mL/hr' });
+      }
+      if (v.rate !== undefined && v.rate !== '') {
+        var r2 = +v.rate, d2 = r2 * conc / (w * 60);
+        if (dose === null) { dose = d2; rate = r2; }
+        steps.push({ t: (steps.length ? '٢' : '١') + '. من السرعة للجرعة', d: 'mcg/kg/min = (mL/hr × تركيز) ÷ (kg × 60) = (' + num(r2, 2) + ' × ' + num(conc, 2) + ') ÷ (' + num(w) + ' × 60) = ' + num(d2, 3) });
+      }
+      if (rate === null) {
+        return { head: 'محتاج الجرعة أو السرعة', steps: [{ t: 'ملاحظة', d: 'اكتب الجرعة (mcg/kg/min) أو السرعة (mL/hr) — واحدة تكفي والتانية بتتحسب.' }], refs: [R_BNF] };
+      }
+      var notes = ['التركيز لازم يكون اللي في الشيشة فعلاً (الجرعة ÷ الحجم الكلي). البوت مابيفترضش تركيز.'];
+      if (central) notes.push('في حديثي الولادة بيفضل خط مركزي — التسريب الطرفي بيسبب necrosis لو حصل extravasation.');
+      return { head: drugLabel + ': ' + num(dose, 3) + ' mcg/kg/min = ' + num(rate, 2) + ' mL/hr', steps: steps, notes: notes, refs: [R_SEP, R_GOM] };
     }
-    if (v.rate !== undefined && v.rate !== '') {
-      var r2 = +v.rate;
-      var d2 = r2 * conc / (w * 60);
-      if (dose === null) { rate = r2; dose = d2; }
-      steps.push({ t: (dose !== null ? '٢' : '١') + '. من السرعة للجرعة', d: 'mcg/kg/min = (mL/hr × تركيز) ÷ (kg × 60) = (' + num(r2, 2) + ' × ' + num(conc, 2) + ') ÷ (' + num(w) + ' × 60) = ' + num(d2, 3) });
-    }
-    if (rate === null) {
-      return { head: 'محتاج الجرعة أو السرعة', steps: [{ t: 'ملاحظة', d: 'اكتب الجرعة (mcg/kg/min) أو السرعة (mL/hr) — واحدة تكفي.' }], refs: [R_BNF] };
-    }
-    var notes = ['التركيز لازم يكون اللي في الشيشة فعلاً (الجرعة ÷ الحجم الكلي). البوت مابيفترضش تركيز.'];
-    if (String(v.drug) === 'Dopamine' || String(v.drug) === 'Adrenaline' || String(v.drug) === 'Noradrenaline') {
-      notes.push('الدوبامين والأدرينالين والنورأدرينالين في حديثي الولادة بيتحطوا في خط مركزي حسب البروتوكول — التسريب الطرفي خطر necrosis.');
-    }
-    return {
-      head: String(v.drug) + ': ' + num(dose, 3) + ' mcg/kg/min = ' + num(rate, 2) + ' mL/hr',
-      steps: steps,
-      notes: notes,
-      refs: [R_SEP, R_GOM]
-    };
-  }
-});
+  });
+}
+
+make('norad', 'Noradrenaline (Levophed)', 'نورأدرينالين — mcg/kg/min ↔ mL/hr', 'Noradrenaline', true);
+make('adren', 'Adrenaline (Epinephrine)', 'أدرينالين — mcg/kg/min ↔ mL/hr', 'Adrenaline', true);
+make('dopamine', 'Dopamine', 'دوبامين — mcg/kg/min ↔ mL/hr', 'Dopamine', true);
+make('dobutamine', 'Dobutamine (Dobutrex / ديبوتريكس)', 'دوبوتامين — mcg/kg/min ↔ mL/hr', 'Dobutamine', true);
 
 };
 __mods["bot"] = function(module, exports, require) {
