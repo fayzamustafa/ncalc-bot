@@ -1964,8 +1964,12 @@ function make(id, title, sub, drugLabel, central) {
         return { head: 'محتاج الجرعة أو السرعة', steps: [{ t: 'ملاحظة', d: 'اكتب الجرعة (mcg/kg/min) أو السرعة (mL/hr) — واحدة تكفي والتانية بتتحسب.' }], refs: [R_BNF] };
       }
       var notes = ['التركيز لازم يكون اللي في الشيشة فعلاً (الجرعة ÷ الحجم الكلي). البوت مابيفترضش تركيز.'];
+      var warn = null;
+      if (drugLabel === 'Milrinone' && dose !== null && (dose < 0.25 || dose > 1.0)) {
+        warn = 'الجرعة ' + num(dose, 2) + ' mcg/kg/min بره المدى المنشور للميلرينون في حديثي الولادة (0.25–1 mcg/kg/min). راجع المصدر والبروتوكول قبل التسريب.';
+      }
       if (central) notes.push('في حديثي الولادة بيفضل خط مركزي — التسريب الطرفي بيسبب necrosis لو حصل extravasation.');
-      return { head: drugLabel + ': ' + num(dose, 3) + ' mcg/kg/min = ' + num(rate, 2) + ' mL/hr', steps: steps, notes: notes, refs: [R_SEP, R_GOM] };
+      return { head: drugLabel + ': ' + num(dose, 3) + ' mcg/kg/min = ' + num(rate, 2) + ' mL/hr', warn: warn, steps: steps, notes: notes, refs: [R_SEP, R_GOM] };
     }
   });
 }
@@ -1974,6 +1978,7 @@ make('norad', 'Noradrenaline (Levophed)', 'نورأدرينالين — mcg/kg/m
 make('adren', 'Adrenaline (Epinephrine)', 'أدرينالين — mcg/kg/min ↔ mL/hr', 'Adrenaline', true);
 make('dopamine', 'Dopamine', 'دوبامين — mcg/kg/min ↔ mL/hr', 'Dopamine', true);
 make('dobutamine', 'Dobutamine (Dobutrex / ديبوتريكس)', 'دوبوتامين — mcg/kg/min ↔ mL/hr', 'Dobutamine', true);
+make('milrinone', 'Milrinone', 'ميلرينون — mcg/kg/min ↔ mL/hr', 'Milrinone', true);
 
 };
 __mods["bot"] = function(module, exports, require) {
