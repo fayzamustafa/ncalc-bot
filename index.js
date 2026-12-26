@@ -1621,6 +1621,153 @@ N.reg({
 });
 
 };
+__mods["neo_tpn"] = function(module, exports, require) {
+/* Neonatal parenteral nutrition — arithmetic on a prescribed regimen, with the guideline band named. */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+
+var R_AA = 'Mihatsch W, Fewtrell M, Goulet O, et al. ESPGHAN/ESPEN/ESPR/CSPEN guidelines on pediatric parenteral nutrition: amino acids. Clin Nutr. 2018;37(6 Pt B):2315–2323.';
+var R_LIP = 'Lapillonne A, Fidler Mis N, Goulet O, et al. ESPGHAN/ESPEN/ESPR/CSPEN guidelines on pediatric parenteral nutrition: lipids. Clin Nutr. 2018;37(6 Pt B):2324–2338.';
+var R_EN = 'Joosten K, Embleton N, Yan W, Senterre T. ESPGHAN/ESPEN/ESPR/CSPEN guidelines on pediatric parenteral nutrition: energy. Clin Nutr. 2018;37(6 Pt B):2303–2314 — 3.4 kcal/g dextrose، 4 kcal/g amino acids، 9 kcal/g lipid.';
+var R_FL = 'Jochum F, Moltu SJ, Senterre T, et al. ESPGHAN/ESPEN/ESPR/CSPEN guidelines on pediatric parenteral nutrition: fluid and electrolytes. Clin Nutr. 2018;37(6 Pt B):2295–2302.';
+var R_GOM = 'Gomella TL, et al. Neonatology: Management, Procedures, On-Call Problems, Diseases, and Drugs, 8th ed. McGraw-Hill — GIR وتخفيف الدكستروز.';
+
+var NOTE_ORDER = 'ده حساب على النظام اللي مكتوب في الوصفة. البوت مش بيوصف تركيب TPN، والتركيب النهائي مسؤولية الصيدلية والطبيب.';
+
+N.reg({
+  id: 'tpn_aa', group: 'doses',
+  title: 'TPN — أحماض أمينية',
+  sub: 'amino acids g/kg/day → g و mL',
+  refs: [R_AA],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'gkg', label: 'الجرعة الموصوفة', unit: 'g/kg/day', type: 'num', min: 0.5, max: 6, req: true },
+    { key: 'conc', label: 'تركيز محلول الأحماض', unit: '%', type: 'num', min: 5, max: 20, req: true }
+  ],
+  run: function (v) {
+    var g = (+v.gkg) * (+v.wt), ml = g / ((+v.conc) / 100);
+    return {
+      head: 'الأحماض الأمينية = ' + num(g, 2) + ' g/day = ' + num(ml, 1) + ' mL/day',
+      steps: [
+        { t: '١. الجرام', d: num(+v.gkg, 2) + ' g/kg/day × ' + num(+v.wt) + ' kg = ' + num(g, 2) + ' g/day' },
+        { t: '٢. الحجم', d: num(g, 2) + ' g ÷ ' + num(+v.conc, 0) + '% (' + num((+v.conc) / 100, 2) + ' g/mL) = ' + num(ml, 2) + ' mL/day' }
+      ],
+      notes: [NOTE_ORDER, 'ESPGHAN 2018: البدء 1.5–2.5 g/kg/day والزيادة لحد 3.5–4 g/kg/day في المبتسرين. الرقم ده حساب مش توصية.'],
+      refs: [R_AA]
+    };
+  }
+});
+
+N.reg({
+  id: 'tpn_lipid', group: 'doses',
+  title: 'TPN — دهون',
+  sub: 'lipids g/kg/day → mL و kcal',
+  refs: [R_LIP],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'gkg', label: 'الجرعة الموصوفة', unit: 'g/kg/day', type: 'num', min: 0.5, max: 4.5, req: true },
+    { key: 'conc', label: 'تركيز المستحلب', unit: '%', type: 'choice', req: true, choices: ['20% (2 kcal/mL)', '10% (1.1 kcal/mL)'] }
+  ],
+  run: function (v) {
+    var g = (+v.gkg) * (+v.wt), pct = parseFloat(v.conc), kcalPerMl = String(v.conc).indexOf('20%') === 0 ? 2 : 1.1;
+    var ml = g / (pct / 100), kcal = ml * kcalPerMl;
+    return {
+      head: 'الدهون = ' + num(g, 2) + ' g/day = ' + num(ml, 1) + ' mL/day (' + num(kcal, 1) + ' kcal)',
+      steps: [
+        { t: '١. الجرام', d: num(+v.gkg, 2) + ' g/kg/day × ' + num(+v.wt) + ' kg = ' + num(g, 2) + ' g/day' },
+        { t: '٢. الحجم', d: num(g, 2) + ' g ÷ ' + pct + '% = ' + num(ml, 2) + ' mL/day' },
+        { t: '٣. السعرات', d: num(ml, 2) + ' mL × ' + kcalPerMl + ' kcal/mL = ' + num(kcal, 1) + ' kcal/day' }
+      ],
+      notes: [NOTE_ORDER, 'ESPGHAN 2018: البدء 1–2 g/kg/day والزيادة تدريجياً لحد 3.5–4 g/kg/day. المستحلب 20% بياخد سعرات أكتر لكل mL.'],
+      refs: [R_LIP]
+    };
+  }
+});
+
+N.reg({
+  id: 'tpn_dex', group: 'doses',
+  title: 'TPN — دكستروز',
+  sub: 'D% + معدل → g/day و kcal و GIR',
+  refs: [R_EN, R_GOM],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'dex', label: 'تركيز الدكستروز', unit: '%', type: 'num', min: 2.5, max: 25, req: true },
+    { key: 'rate', label: 'معدل المحلول', unit: 'mL/hr', type: 'num', min: 0.1, max: 500, req: true }
+  ],
+  run: function (v) {
+    var mlDay = (+v.rate) * 24, g = (+v.dex) * mlDay / 100, kcal = g * 3.4;
+    var gir = ((+v.dex) * (+v.rate)) / (6 * (+v.wt));
+    return {
+      head: 'دكستروز = ' + num(g, 2) + ' g/day = ' + num(kcal, 0) + ' kcal/day — GIR ' + num(gir, 2) + ' mg/kg/min',
+      steps: [
+        { t: '١. الحجم اليومي', d: num(+v.rate, 1) + ' mL/hr × 24 = ' + num(mlDay, 0) + ' mL/day' },
+        { t: '٢. الجرام', d: num(+v.dex, 1) + '% × ' + num(mlDay, 0) + ' mL ÷ 100 = ' + num(g, 2) + ' g/day' },
+        { t: '٣. السعرات', d: num(g, 2) + ' g × 3.4 kcal/g = ' + num(kcal, 0) + ' kcal/day' },
+        { t: '٤. GIR', d: 'GIR = (D% × mL/hr) ÷ (6 × وزن) = (' + num(+v.dex, 1) + ' × ' + num(+v.rate, 1) + ') ÷ (6 × ' + num(+v.wt) + ') = ' + num(gir, 2) + ' mg/kg/min' }
+      ],
+      notes: [NOTE_ORDER, 'GIR أعلى من 8–10 mg/kg/min بيحتاج مراجعة، وفوق 12 بيرفع خطر الـhyperglycaemia — راجع البروتوكول.'],
+      refs: [R_EN, R_GOM]
+    };
+  }
+});
+
+N.reg({
+  id: 'tpn_kcal', group: 'doses',
+  title: 'TPN — إجمالي السعرات',
+  sub: 'kcal/kg/day',
+  refs: [R_EN],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'aa', label: 'أحماض أمينية', unit: 'g/kg/day', type: 'num', min: 0, max: 6, req: true },
+    { key: 'dex', label: 'دكستروز', unit: 'g/kg/day', type: 'num', min: 0, max: 25, req: true },
+    { key: 'lip', label: 'دهون', unit: 'g/kg/day', type: 'num', min: 0, max: 4.5, req: true }
+  ],
+  run: function (v) {
+    var aa = (+v.aa) * 4, dx = (+v.dex) * 3.4, lp = (+v.lip) * 9;
+    var total = aa + dx + lp;
+    return {
+      head: 'السعرات = ' + num(total, 1) + ' kcal/kg/day',
+      steps: [
+        { t: '١. من الأحماض الأمينية', d: num(+v.aa, 2) + ' g/kg × 4 = ' + num(aa, 1) + ' kcal/kg' },
+        { t: '٢. من الدكستروز', d: num(+v.dex, 2) + ' g/kg × 3.4 = ' + num(dx, 1) + ' kcal/kg' },
+        { t: '٣. من الدهون', d: num(+v.lip, 2) + ' g/kg × 9 = ' + num(lp, 1) + ' kcal/kg' },
+        { t: '٤. المجموع', d: num(aa, 1) + ' + ' + num(dx, 1) + ' + ' + num(lp, 1) + ' = ' + num(total, 1) + ' kcal/kg/day = ' + num(total * (+v.wt), 0) + ' kcal/day' }
+      ],
+      notes: ['ESPGHAN 2018: الهدف عادة 110–135 kcal/kg/day في المبتسرين، ويقل لو الطفل على تغذية معوية. الرقم ده حساب على التركيبة المكتوبة.'],
+      refs: [R_EN]
+    };
+  }
+});
+
+N.reg({
+  id: 'tpn_lytes', group: 'doses',
+  title: 'TPN — إلكتروليتات',
+  sub: 'mEq/kg/day → mEq و mL',
+  refs: [R_FL],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'na', label: 'الصوديوم الموصوف', unit: 'mEq/kg/day', type: 'num', min: 0, max: 10, req: true },
+    { key: 'k', label: 'البوتاسيوم الموصوف', unit: 'mEq/kg/day', type: 'num', min: 0, max: 6, req: true },
+    { key: 'naconc', label: 'تركيز الصوديوم', unit: 'mEq/mL', type: 'num', min: 0.1, max: 5, req: true },
+    { key: 'kconc', label: 'تركيز البوتاسيوم', unit: 'mEq/mL', type: 'num', min: 0.1, max: 5, req: true }
+  ],
+  run: function (v) {
+    var naTot = (+v.na) * (+v.wt), kTot = (+v.k) * (+v.wt);
+    var naVol = naTot / (+v.naconc), kVol = kTot / (+v.kconc);
+    return {
+      head: 'Na = ' + num(naTot, 2) + ' mEq/day (' + num(naVol, 2) + ' mL) — K = ' + num(kTot, 2) + ' mEq/day (' + num(kVol, 2) + ' mL)',
+      steps: [
+        { t: '١. الصوديوم', d: num(+v.na, 2) + ' mEq/kg/day × ' + num(+v.wt) + ' kg = ' + num(naTot, 2) + ' mEq/day ÷ ' + num(+v.naconc, 2) + ' mEq/mL = ' + num(naVol, 2) + ' mL' },
+        { t: '٢. البوتاسيوم', d: num(+v.k, 2) + ' mEq/kg/day × ' + num(+v.wt) + ' kg = ' + num(kTot, 2) + ' mEq/day ÷ ' + num(+v.kconc, 2) + ' mEq/mL = ' + num(kVol, 2) + ' mL' }
+      ],
+      notes: [NOTE_ORDER, 'ESPGHAN 2018: Na 2–5 وK 1–3 mEq/kg/day في المبتسرين حسب اليوم والعمر، والزيادة بتعتمد على وظيفة الكلى وإدرار البول.', 'البوتاسيوم ميتضافش قبل ما يتأكد إدرار البول — بروتوكول الوحدة.'],
+      refs: [R_FL]
+    };
+  }
+});
+
+};
 __mods["bot"] = function(module, exports, require) {
 /* The bot's conversation logic, shared by the Node (polling) and Worker (webhook) hosts.
    Hosts provide: send(chatId, text, keyboard) and store {get,set,del}. */
