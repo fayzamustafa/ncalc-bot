@@ -5,7 +5,7 @@ const __mods = {};
 const __cache = {};
 function req(p) {
   const k = String(p).replace(/^\.\//, "").replace(/^src\//, "").replace(/\.js$/, "");
-  if (k === "engine") { ["abg","fluids","doses","lab","tubes","scores","scores2","emerg"].forEach(function(x){ req(x); }); return req("core"); }
+  if (k === "engine") { ["abg","fluids","doses","lab","tubes","scores","scores2","emerg","neo_tpn"].forEach(function(x){ req(x); }); return req("core"); }
   if (__cache[k]) return __cache[k].exports;
   const m = { exports: {} };
   __cache[k] = m;
