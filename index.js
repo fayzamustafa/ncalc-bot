@@ -17,7 +17,24 @@ __mods["core"] = function(module, exports, require) {
 'use strict';
 
 var CALCS = [];
-function reg(c) { CALCS.push(c); return c; }
+var MEANING = require('./meaning.js');
+
+/* Registration also attaches the "What it means" line to any result that does not carry an
+   interpretation of its own. Calculators that compute their own band from their source set
+   interp or verdict and win over the generic line. */
+function reg(c) {
+  if (!c.__meaningWrapped && typeof c.run === 'function') {
+    var original = c.run;
+    c.run = function (v) {
+      var out = original(v);
+      if (out && !out.interp && !out.verdict && MEANING[c.id]) out.interp = MEANING[c.id];
+      return out;
+    };
+    c.__meaningWrapped = true;
+  }
+  CALCS.push(c);
+  return c;
+}
 function byId(id) {
   for (var i = 0; i < CALCS.length; i++) if (CALCS[i].id === id) return CALCS[i];
   return null;
@@ -53,6 +70,84 @@ module.exports = {
 };
 
 };
+__mods["meaning"] = function(module, exports, require) {
+/* One plain-language line per calculator for the "What it means" section.
+   For calculators whose result is a quantity rather than a clinical band, the line explains
+   how the number was derived and says nothing about whether it is right for a patient.
+   Calculators whose cited source defines bands get their interpretation in their own file,
+   computed from that source's cut-offs. */
+'use strict';
+
+module.exports = {
+  /* ---- doses and volumes: arithmetic on what was entered ---- */
+  dose: 'This is arithmetic on the dose written on the prescription: the mg/kg you entered times the weight gives the amount, and dividing that by the concentration gives the volume. It does not judge whether the dose itself is right.',
+  doseday: 'The daily dose per kg times the weight gives the total for the day, and dividing by the number of doses gives each dose in mg and then in mL. The dose itself is the prescriber\'s.',
+  concvol: 'The amount in mg divided by the concentration in mg/mL gives the volume to draw up. Nothing here chooses the amount.',
+  gir: 'The dextrose percentage times the hourly rate, divided by six times the weight, gives the glucose infusion rate. It reports what the current fluid is delivering, not what it should be.',
+  girrate: 'The GIR you want, times six times the weight, divided by the dextrose percentage, gives the mL/hr that would deliver it. It is a rearrangement of the same equation.',
+  dextrose: 'The two concentrations are combined with C1 × V1 = C2 × V2 to give the volume of the stronger solution and the volume of diluent. The arithmetic does not check that the resulting mixture is safe to give.',
+  defib: 'The joules follow the weight at the per-kg energy in the guideline: the first shock and later shocks are separate multiplications. It is a dose calculation, not a judgement about whether to shock.',
+  transfuse: 'The guideline range of 10–15 mL/kg is multiplied by the weight to give the volume range. The choice inside that range depends on the haemoglobin and the clinical state, which this calculator does not see.',
+  parkland: 'Four mL times weight times the burned percentage gives the 24-hour volume, and half of it runs in the first eight hours from the time of the burn. The formula is arithmetic; the source itself argues about whether 4 mL/kg/% is the right target.',
+  abl: 'Blood volume from the per-kg factor times weight, then multiplied by the fall in haematocrit over the starting haematocrit, gives the loss the patient can afford. It is an estimate built from the numbers you entered.',
+  minvent: 'Tidal volume times respiratory rate gives the volume moved per minute. It reports the current setting, not a target.',
+  cao2: 'Oxygen bound to haemoglobin is 1.34 times the haemoglobin times the saturation, and dissolved oxygen is 0.003 times the PaO2; the two are added. The result is how much oxygen each decilitre of blood carries.',
+  co: 'Heart rate times stroke volume gives cardiac output, and dividing by body surface area gives the cardiac index. It is arithmetic on the numbers you entered.',
+  svr: 'Mean arterial pressure minus central venous pressure, times 80, divided by cardiac output gives systemic vascular resistance. It describes the resistance implied by the numbers you entered.',
+  norepi: 'The dose in mcg/kg/min times weight times 60, divided by the concentration in mcg/mL, gives the pump rate. The dose is the prescriber\'s; this only converts it.',
+  propofol: 'The mg/kg/hr times weight gives mg per hour, and dividing by the concentration gives the pump rate. It converts the prescribed rate; it does not choose the sedation depth.',
+  maint: 'The 100/50/20 rule is applied to the weight in bands, and the same rule in its 4/2/1 form gives the hourly rate. Both come from the same rule, so the daily figure is 24 times the hourly one.',
+  deficit: 'The dehydration percentage times weight times 10 gives the deficit in mL, and dividing by the hours gives the replacement rate. Maintenance fluid is not included.',
+  drip: 'The volume divided by the hours gives mL/hr, and the volume times the drop factor divided by the minutes gives drops per minute. The two are the same rate expressed two ways.',
+  bagtime: 'The volume divided by the rate gives the hours, converted to hours and minutes. It is arithmetic on the bag and the pump setting.',
+  mcgkgmin: 'The dose times weight times 60, divided by the concentration, gives mL/hr. It is the same conversion the inotrope calculators use.',
+  bsa: 'Mosteller\'s square root of height times weight over 3600 gives the body surface area in square metres. It is a formula applied to the two measurements.',
+  ibw: 'The Devine equation adds 2.3 kg for each inch over five feet to a base of 50 kg for men or 45.5 kg for women. The result is the weight the equation predicts for that height.',
+  nacorr: 'Both published corrections are applied to the measured sodium: Katz adds 1.6 mEq per 100 mg/dL of glucose above 100, Hillier adds 2.4. The two numbers are shown together so the spread between them is visible.',
+  cacorr: 'The measured calcium is corrected by adding 0.8 times the shortfall of albumin below 4.0 g/dL. It is an estimate of what the calcium would read at a normal albumin.',
+  crcl: 'Cockcroft-Gault multiplies (140 minus age) by weight, divides by 72 times creatinine, and applies 0.85 for women. The result is the creatinine clearance the equation predicts.',
+  osm: 'The calculated osmolality is twice the sodium plus glucose over 18 plus BUN over 2.8. If you entered a measured osmolality, the gap between the two is shown.',
+  map_vent: 'Mean airway pressure is the time-weighted average of PIP and PEEP over the respiratory cycle. It is a calculation from the ventilator settings, not a measurement.',
+  vt: 'Six to eight mL per kg of the weight the guideline says to use gives the tidal volume range. The guideline\'s point is that the weight is the predicted one from height, not the weight on the bed.',
+  ett: 'The age formula, or the weight bands for a neonate, give the internal diameter, and three times the size gives the depth at the lip. Both are estimates to be checked at the bedside.',
+  ng: 'The age formula gives an estimated length, and the NEMU measurement, when entered, is shown beside it because the measurement is what is relied on.',
+  neo_vanc: 'The loading dose is 15 mg/kg, and the daily dose is the per-kg figure for the creatinine and gestational-age band multiplied by weight, then divided by 24 for the hourly rate. The band is chosen by the table in the source.',
+
+  /* ---- neonatal and critical-care doses ---- */
+  neo_caglu: 'The acute dose is 0.11 mmol/kg, converted to mL of the 10% solution; the maintenance dose is 0.66 mmol/kg/day, converted to a daily volume and an hourly rate. Both are the monograph\'s figures applied to the weight.',
+  neo_adenosine: 'The first dose is 0.1 mg/kg and the volume comes from the 3 mg/mL ampoule; the maximum single dose of 0.3 mg/kg is shown alongside. It is the monograph\'s dose applied to the weight.',
+  neo_gent: 'The 5 mg/kg dose is multiplied by weight for the amount, divided by 10 mg/mL for the volume, and the interval comes from the gestational-age row in the table.',
+  neo_mero: 'The per-kg dose for the severity you chose is multiplied by weight, and the interval comes from the day-of-life row in the table.',
+  neo_furo: 'The per-kg dose is multiplied by weight for the amount and by the concentration for the volume; the interval comes from the gestational-age row.',
+  neo_caffeine: 'The loading dose is 20 mg/kg and maintenance is 5 mg/kg/day, both as caffeine citrate at 20 mg/mL, with the second-load and higher-maintenance options shown as ranges. The citrate and base difference is stated in the notes.',
+  neo_lev: 'The loading dose, the status-epilepticus dose and the maintenance dose are each per-kg figures multiplied by weight, with the volume from the stated concentration.',
+  neo_txa: 'The per-kg dose is multiplied by weight for the amount, and the continuous infusion option multiplies the per-kg-per-hour figure by weight for the hourly amount.',
+  neo_etam: 'The 12.5 mg/kg dose is multiplied by weight for the amount, divided by the concentration for the volume, and multiplied over the four days for the course total.',
+  neo_kcl: 'The 0.3 mmol/kg dose is multiplied by weight for the mmol, divided by 0.1 mmol/mL for the volume of the ready-made solution, and expressed per kg. The rate limit is in the notes.',
+  neo_bicarb: 'The 1 mmol/kg dose is multiplied by weight for the mmol, taken as mL of the 8.4% solution, then diluted with an equal volume. The result is the diluted volume to give.',
+  neo_nacl3: 'Three mL/kg of the 3% solution is multiplied by weight for the volume, and the sodium content follows from 0.5 mmol/mL. The result is a volume and its sodium load.',
+  neo_gluc_bolus: 'Two mL/kg of D10 is multiplied by weight for the volume, which is also 0.2 g/kg of glucose. The source\'s first-line dose is what is being applied.',
+  nrp_adrenaline: 'The 0.01–0.03 mg/kg range is multiplied by weight for the mg, and divided by 0.1 mg/mL for the volume of 1:10,000; the tube route uses the separate 0.05–0.1 mg/kg range.',
+  nrp_volume: 'Ten mL/kg is multiplied by weight to give the volume for the first bolus. The source sets the per-kg figure; the number of boluses is a clinical decision.',
+  neo_gluc_mix: 'The volume of D10 needed is 2 mL/kg times weight; the volume of the stronger solution is that volume times 10 over the stock concentration, and the rest is diluent.',
+  neo_gluc_25: 'The glucose needed is 0.2 g/kg times weight, and dividing by the concentration of the stock you have gives the volume of either D25 or D10.',
+  neo_dex_target: 'The dextrose percentage that would deliver the GIR you want at the fluid rate you entered is GIR times six times weight over the rate. It is the same equation solved for concentration.',
+  norad: 'The dose times weight times 60, divided by the concentration, gives the pump rate; entering a rate instead solves the same equation backwards for the dose.',
+  adren: 'The dose times weight times 60, divided by the concentration, gives the pump rate; entering a rate instead solves the same equation backwards for the dose.',
+  dopamine: 'The dose times weight times 60, divided by the concentration, gives the pump rate; entering a rate instead solves the same equation backwards for the dose.',
+  dobutamine: 'The dose times weight times 60, divided by the concentration, gives the pump rate; entering a rate instead solves the same equation backwards for the dose.',
+  milrinone: 'The dose times weight times 60, divided by the concentration, gives the pump rate; the published neonatal range is quoted in the warning when the dose falls outside it.',
+
+  /* ---- TPN components ---- */
+  tpn_aa: 'The grams per kg per day times weight gives the daily grams, and dividing by the percentage concentration gives the volume of the amino acid solution.',
+  tpn_lipid: 'The grams per kg per day times weight gives the daily grams, dividing by the percentage gives the volume, and multiplying by the kcal per mL of that emulsion gives the calories.',
+  tpn_dex: 'The hourly rate times 24 gives the daily volume, the percentage of that volume gives the grams of dextrose, and the grams times 3.4 gives the calories; the GIR follows from the same numbers.',
+  tpn_kcal: 'Each component\'s grams per kg is multiplied by its own kcal per gram, and the three are added for the total per kg per day and for the day.',
+  tpn_lytes: 'The mEq per kg per day times weight gives the daily mEq, and dividing by the concentration of the stock gives the volume of each electrolyte to add.',
+  neo_resp_map: 'Mean airway pressure is the time-weighted average of PIP and PEEP over the cycle. It is a calculation from the settings you entered.'
+};
+
+};
 __mods["render"] = function(module, exports, require) {
 /* Turns a calculator result into the text the bot (and the demo page) shows.
    Two shapes: the short result the user sees first (formula + answer), and the details
@@ -85,7 +180,8 @@ function renderMain(out, opts) {
 function renderDetails(out, opts) {
   var h = make(out, opts), t = '';
   if (out.warn) t += '⚠️ ' + h.e(out.warn) + '\n\n';
-  if (out.verdict) t += h.e(out.verdict) + '\n\n';
+  var meaning = out.interp || out.verdict;
+  if (meaning) t += '🧭 ' + h.b('What it means') + '\n' + h.e(meaning) + '\n\n';
   (out.notes || []).forEach(function (n) { t += '💡 ' + h.e(n) + '\n\n'; });
   if (out.refs && out.refs.length) {
     t += '📚 ' + h.b('Sources') + '\n' + out.refs.map(function (r) { return '• ' + h.e(r); }).join('\n') + '\n\n';
@@ -302,6 +398,7 @@ var num = N.num, round = N.round, dg = N.dg;
 
     return {
       head: head,
+      interp: 'Primary disorder: ' + head + '. ' + verdict + '.',
       verdict: verdict,
       steps: steps,
       warn: warn,
@@ -724,6 +821,7 @@ N.reg({
     var stage = e >= 90 ? 'G1 (normal or high)' : e >= 60 ? 'G2 (mild reduction)' : e >= 45 ? 'G3a' : e >= 30 ? 'G3b' : e >= 15 ? 'G4' : 'G5';
     return {
       head: 'eGFR = ' + num(e, 0) + ' mL/min/1.73m² — ' + stage,
+      interp: 'An eGFR of ' + num(e, 0) + ' is stage ' + stage + ' in the KDIGO classification, which is set by eGFR together with urine albumin. The stage describes the level of kidney function; it is not a diagnosis on its own.' ,
       steps: [
         { t: '1. Formula', d: 'eGFR = 142 × min(Scr/κ,1)^α × max(Scr/κ,1)^−1.200 × 0.9938^Age × (1.012 if female)' },
         { t: '2. Values', d: 'κ = ' + k + ', α = ' + a + ', Scr/κ = ' + num(r, 3) + ' → eGFR = ' + num(e, 1) + ' mL/min/1.73m²' }
@@ -767,6 +865,7 @@ N.reg({
     var cat = b < 18.5 ? 'underweight' : b < 25 ? 'normal' : b < 30 ? 'overweight' : b < 35 ? 'obesity class 1' : b < 40 ? 'obesity class 2' : 'obesity class 3';
     return {
       head: 'BMI = ' + num(b, 1) + ' kg/m² — ' + cat,
+      interp: 'A BMI of ' + num(b, 1) + ' is in the ' + cat + ' band of the WHO adult classification (under 18.5, 18.5–24.9, 25–29.9, then obesity classes 1 to 3).',
       steps: [{ t: '1. Calculation', d: 'BMI = ' + num(+v.wt) + ' ÷ (' + num(m, 2) + ' m)² = ' + num(b, 1) + ' kg/m²' }],
       notes: ['These categories are for adults. Children use BMI-for-age percentiles.'],
       refs: ['WHO Technical Report Series 894, 2000.']
@@ -1045,6 +1144,7 @@ N.reg({
       total <= 8 ? 'severe (8 or less)' : total <= 12 ? 'moderate (9–12)' : 'mild (13–15)';
     return {
       head: 'GCS = ' + total + (intub ? 'T' : '') + ' / ' + max + ' — ' + sev,
+      interp: intub ? 'An intubated patient is scored out of ' + max + ' with the verbal component recorded as 1T, so this total is not comparable with the 15-point scale.' : 'A total of ' + total + ' sits in the ' + sev + ' band used with this scale (13–15 mild, 9–12 moderate, 8 or less severe). The individual components carry as much information as the total.' ,
       steps: [
         { t: '1. Components', d: 'E' + e + ' + V' + (intub ? '1T' : ver) + ' + M' + m },
         { t: '2. Total', d: e + (intub ? 0 : ver) + m + ' out of ' + max }
@@ -1073,6 +1173,7 @@ N.reg({
     var sev = total <= 8 ? 'severe' : total <= 12 ? 'moderate' : 'mild';
     return {
       head: 'Paediatric GCS = ' + total + ' / 15 — ' + sev,
+      interp: 'A total of ' + total + ' sits in the ' + sev + ' band (13–15 mild, 9–12 moderate, 8 or less severe). The verbal descriptions differ by age, so the component scores are what to read.' ,
       steps: [{ t: '1. Components', d: 'E' + e + ' + V' + ver + ' + M' + m + ' = ' + total }],
       notes: ['The verbal description changes with age (before speech: cooing and crying instead of words). Use the description that fits the child\'s age.', 'Under one year the numbers are less reliable; compare with the child\'s baseline.'],
       refs: [R_REI]
@@ -1098,6 +1199,7 @@ N.reg({
     var sev = t >= 7 ? 'reassuring (7–10)' : t >= 4 ? 'moderately depressed (4–6)' : 'low (0–3)';
     return {
       head: 'Apgar = ' + t + ' / 10 — ' + sev,
+      interp: 'A score of ' + t + ' at this time point is ' + sev + '. The score describes the infant\'s condition at the moment it is taken and is not by itself a decision about resuscitation.' ,
       steps: [{ t: '1. Components', d: 'Appearance ' + a + ' + Pulse ' + p + ' + Grimace ' + g + ' + Activity ' + act + ' + Respiration ' + r + ' = ' + t }],
       notes: ['Apgar is recorded at one and five minutes (and every 5 minutes after that if below 7). The number alone does not determine resuscitation; the decision is clinical.'],
       refs: [R_APG]
@@ -1135,6 +1237,7 @@ N.reg({
                maxSingle === 3 ? 'low-to-moderate risk — ward doctor review' : 'low risk — routine follow-up';
     return {
       head: 'NEWS2 = ' + total + ' — ' + band,
+      interp: 'A NEWS2 of ' + total + ' falls in the ' + band + ' band of the Royal College of Physicians scale. The single highest scoring parameter is also shown, because NEWS2 escalates on either the total or a single parameter of 3.' ,
       steps: [
         { t: '1. Points', d: 'RR ' + s1 + ', SpO2 ' + s2 + ', O2 ' + s3 + ', SBP ' + s4 + ', HR ' + s5 + ', consciousness ' + s6 + ', temperature ' + s7 },
         { t: '2. Total', d: s1 + ' + ' + s2 + ' + ' + s3 + ' + ' + s4 + ' + ' + s5 + ' + ' + s6 + ' + ' + s7 + ' = ' + total + ' out of 20, and the highest single item = ' + maxSingle }
@@ -1160,6 +1263,7 @@ N.reg({
     var t = a + b + c;
     return {
       head: 'qSOFA = ' + t + ' / 3 — ' + (t >= 2 ? 'higher mortality risk; consider sepsis' : 'below 2'),
+      interp: 'A qSOFA of ' + t + ' is ' + (t >= 2 ? 'at or above the threshold of 2 in Sepsis-3, where a score of 2 or more marks a higher risk of death and prompts assessment for sepsis.' : 'below the threshold of 2 in Sepsis-3, so it does not by itself flag the higher-risk group.') ,
       steps: [{ t: '1. Items', d: 'RR ≥22: ' + a + ', SBP ≤100: ' + b + ', GCS <15: ' + c + ' → ' + t }],
       notes: ['qSOFA is a quick warning tool, not a diagnosis. Sepsis-3 requires suspected infection plus a SOFA of 2 or more.', 'qSOFA is not validated in children.'],
       refs: [R_QSOFA]
@@ -1186,6 +1290,7 @@ N.reg({
     var t = a + b + c + d;
     return {
       head: 'SIRS = ' + t + ' / 4 — ' + (t >= 2 ? 'SIRS positive' : 'SIRS negative'),
+      interp: 'With ' + t + ' of the four criteria, the SIRS definition is ' + (t >= 2 ? 'met: two or more criteria were the original threshold.' : 'not met, since the original definition needs two or more criteria.') ,
       steps: [{ t: '1. Items', d: 'temperature >38 or <36: ' + a + ', pulse >90: ' + b + ', respiration >20: ' + c + ', WBC >12 or <4: ' + d + ' → ' + t }],
       notes: ['SIRS was dropped from the current sepsis definition (Sepsis-3) but is still used in many protocols and is useful as a warning.'],
       refs: [R_SIRS]
@@ -1225,6 +1330,7 @@ N.reg({
     var risk = t <= 9 ? 'very high risk' : t <= 12 ? 'high risk' : t <= 14 ? 'moderate risk' : t <= 18 ? 'low risk' : 'no clear risk';
     return {
       head: 'Braden = ' + t + ' / 23 — ' + risk,
+      interp: 'A Braden score of ' + t + ' is ' + risk + '. The score falls as risk rises, and the bands are the ones published with the scale.' ,
       steps: [{ t: '1. Total', d: 'The total from 6 items = ' + t + ' (the lower the number, the higher the risk)' }],
       notes: ['These risk bands come from Bergstrom 1987; some hospitals use different bands, and the unit protocol comes first.'],
       refs: [R_BRA]
@@ -1250,6 +1356,7 @@ N.reg({
     var risk = t >= 45 ? 'high risk (45+)' : t >= 25 ? 'moderate risk (25–44)' : 'low risk (0–24)';
     return {
       head: 'Morse = ' + t + ' — ' + risk,
+      interp: 'A Morse score of ' + t + ' is ' + risk + ', using the scale\'s own bands (25–44 moderate, 45 and above high).' ,
       steps: [{ t: '1. Total', d: 'The items add up to ' + t + ' out of 125' }],
       refs: [R_MOR]
     };
@@ -1273,6 +1380,7 @@ N.reg({
     var sev = t <= 3 ? 'no pain or mild' : t <= 6 ? 'moderate pain' : 'severe pain';
     return {
       head: 'FLACC = ' + t + ' / 10 — ' + sev,
+      interp: 'A FLACC total of ' + t + ' is ' + sev + ' on the scale\'s three bands (0–3, 4–6, 7–10). It scores behaviour, so a child who is asleep or sedated may score low without being comfortable.' ,
       steps: [{ t: '1. Total', d: 'F + L + A + C + S = ' + t }],
       notes: ['FLACC is for children from two months to seven years, or anyone unable to describe their pain.'],
       refs: [R_FLA]
@@ -1295,6 +1403,7 @@ N.reg({
     var t = pick(v, ['f', 'b', 'm', 'c']);
     return {
       head: 'CPOT = ' + t + ' / 8 — ' + (t > 2 ? 'possible pain; review the plan' : 'no clear pain'),
+      interp: 'A CPOT of ' + t + ' is ' + (t > 2 ? 'above the cut-off of 2 that the tool uses for pain in a critically ill adult.' : 'at or below the cut-off of 2 that the tool uses for pain.') ,
       steps: [{ t: '1. Total', d: 'F + B + M + C = ' + t + ' (above 2 counts as pain)' }],
       notes: ['The fourth item changes: compliance if intubated, or vocalisation if not; the bot uses compliance.'],
       refs: [R_CPO]
@@ -1319,6 +1428,7 @@ N.reg({
     var pos = f1 && f2 && (f3 || f4);
     return {
       head: 'CAM-ICU: ' + (pos ? 'positive — possible delirium' : 'negative'),
+      interp: (pos ? 'The feature pattern meets the CAM-ICU rule for a positive assessment: features 1 and 2 plus either 3 or 4. That is delirium as the tool defines it, not a diagnosis of its cause.' : 'The feature pattern does not meet the CAM-ICU rule, which needs features 1 and 2 plus either 3 or 4. A negative result at one time point does not exclude delirium later.') ,
       steps: [{ t: '1. Rule', d: 'Positive if (1 and 2) + (3 or 4). You have: 1=' + f1 + ', 2=' + f2 + ', 3=' + f3 + ', 4=' + f4 + ' → ' + (pos ? 'positive' : 'negative') }],
       notes: ['RASS must be assessed first. If the patient is deeply unresponsive (RASS −4/−5) CAM-ICU cannot be done.'],
       refs: [R_CAM]
@@ -1490,6 +1600,7 @@ N.reg({
     var r = (+v.rr) / ((+v.vt) / 1000);
     return {
       head: 'RSBI = ' + num(r, 0) + ' — ' + (r < 105 ? 'below 105: weaning is more likely to succeed' : '105 or more: weaning is more likely to fail'),
+      interp: 'An RSBI of ' + num(r, 0) + ' is ' + (r < 105 ? 'below the cut-off of 105 breaths/min/L in the study that proposed the index, where values under 105 were associated with a higher chance of successful weaning.' : 'at or above the cut-off of 105 breaths/min/L in the study that proposed the index, where values of 105 or more were associated with a higher chance of failed weaning.') ,
       steps: [{ t: '1. Calculation', d: 'RSBI = RR ÷ VT(L) = ' + num(+v.rr, 0) + ' ÷ ' + num((+v.vt) / 1000, 2) + ' = ' + num(r, 0) + ' breath/min/L' }],
       notes: ['Calculated on spontaneous breathing, not after full removal of the ventilator.'],
       refs: ['Yang KL, Tobin MJ. N Engl J Med. 1991;324:1445–1450.']
@@ -1908,18 +2019,20 @@ N.reg({
     { key: 'spo2', label: 'SpO2 (for OSI)', unit: '%', type: 'num', min: 50, max: 100, req: false }
   ],
   run: function (v) {
-    var oi = ((+v.map) * (+v.fio2) * 100) / (+v.pao2);
+    var fio2f = (+v.fio2) / 100; /* FiO2 is entered as a percentage; the index uses the fraction */
+    var oi = ((+v.map) * fio2f * 100) / (+v.pao2);
     var steps = [
-      { t: '1. Calculation', d: 'OI = (MAP × FiO2 × 100) ÷ PaO2 = (' + num(+v.map, 1) + ' × ' + num(+v.fio2, 0) + ' × 100) ÷ ' + num(+v.pao2, 0) + ' = ' + num(oi, 1) },
+      { t: '1. Calculation', d: 'OI = (MAP × FiO2 × 100) ÷ PaO2 = (' + num(+v.map, 1) + ' × ' + num(fio2f, 2) + ' × 100) ÷ ' + num(+v.pao2, 0) + ' = ' + num(oi, 1) },
       { t: '2. Reading', d: oi < 5 ? 'under 5 → mild disease' : oi < 15 ? '5–15 → moderate' : oi < 25 ? '15–25 → severe' : 'over 25 → very severe (consider ECMO per protocol)' }
     ];
+    var band = oi < 5 ? 'mild disease (under 5)' : oi < 15 ? 'moderate disease (5–15)' : oi < 25 ? 'severe disease (15–25)' : 'very severe disease (over 25; ECMO is considered per protocol)';
     var head = 'OI = ' + num(oi, 1);
     if (v.spo2) {
-      var osi = ((+v.map) * (+v.fio2) * 100) / (+v.spo2);
+      var osi = ((+v.map) * fio2f * 100) / (+v.spo2);
       head += ' — OSI = ' + num(osi, 1);
-      steps.push({ t: '3. OSI', d: '(MAP × FiO2 × 100) ÷ SpO2 = ' + num(osi, 1) + ' (used instead of OI when there is no PaO2)' });
+      steps.push({ t: '3. OSI', d: '(MAP × FiO2 × 100) ÷ SpO2 = (' + num(+v.map, 1) + ' × ' + num(fio2f, 2) + ' × 100) ÷ ' + num(+v.spo2, 0) + ' = ' + num(osi, 1) + ' (used instead of OI when there is no PaO2)' });
     }
-    return { head: head, steps: steps, notes: ['OI is calculated from the ventilator MAP, so if the infant is on CPAP or room air there is no meaningful OI.'], refs: [R_PALICC] };
+    return { head: head, interp: 'An oxygen index of ' + num(oi, 1) + ' puts this in the ' + band + ' band in the PALICC definition.', steps: steps, notes: ['OI is calculated from the ventilator MAP, so if the infant is on CPAP or room air there is no meaningful OI.'], refs: [R_PALICC] };
   }
 });
 
