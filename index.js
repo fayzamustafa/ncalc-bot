@@ -562,7 +562,7 @@ N.reg({
   run: function (v) {
     var rate = (+v.dose) * (+v.wt) * 60 / (+v.conc);
     return {
-      head: 'Rate = ' + num(rate, 1) + ' mL/hr',
+      head: 'Rate = ' + num(rate, 2) + ' mL/hr',
       steps: [{ t: '1. Calculation', d: 'mL/hr = (' + num(+v.dose, 3) + ' mcg/kg/min × ' + num(+v.wt) + ' kg × 60) ÷ ' + num(+v.conc, 2) + ' mcg/mL = ' + num(rate, 2) + ' mL/hr' }],
       notes: ['The concentration must be what is actually in the bag (drug ÷ total volume). The bot does not assume a concentration.'],
       refs: [R_GAT, R_GOM]
@@ -1716,7 +1716,7 @@ N.reg({
   run: function (v) {
     var rate = (+v.dose) * (+v.wt) * 60 / (+v.conc);
     return {
-      head: 'Rate = ' + num(rate, 1) + ' mL/hr',
+      head: 'Rate = ' + num(rate, 2) + ' mL/hr',
       steps: [
         { t: '1. Calculation', d: 'mL/hr = (mcg/kg/min × kg × 60) ÷ concentration in mcg/mL = (' + num(+v.dose, 3) + ' × ' + num(+v.wt) + ' × 60) ÷ ' + num(+v.conc, 2) + ' = ' + num(rate, 2) + ' mL/hr' },
         { t: '2. The concentration', d: 'Example: 4 mg in 250 mL = 16 mcg/mL. If your concentration differs you must enter it.' }
@@ -1744,7 +1744,7 @@ N.reg({
     var mgHr = (+v.dose) * (+v.wt), rate = mgHr / (+v.conc);
     var warn = (+v.dose) > 4 ? 'The requested dose of ' + num(+v.dose, 1) + ' mg/kg/hr is above the usual upper limit (4 mg/kg/hr). The risk of propofol infusion syndrome rises with high doses and long duration.' : null;
     return {
-      head: 'Rate = ' + num(rate, 1) + ' mL/hr',
+      head: 'Rate = ' + num(rate, 2) + ' mL/hr',
       warn: warn,
       steps: [
         { t: '1. Milligrams per hour', d: num(+v.dose, 2) + ' mg/kg/hr × ' + num(+v.wt) + ' kg = ' + num(mgHr, 1) + ' mg/hr' },
