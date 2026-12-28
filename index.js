@@ -2538,6 +2538,16 @@ module.exports = function createBot(o) {
   var sendRaw = o.send;                 // async (chatId, text, keyboard)
   var store = o.store;                  // {get,set,del} async
   var ownerId = o.ownerId ? String(o.ownerId).trim() : '';
+  /* Allow-list of Telegram user ids, from configuration: ALLOWED_IDS (comma separated) wins,
+     otherwise the single OWNER_ID. Hosts pass it in as o.allowedIds. */
+  var allowed = (function () {
+    var list = o.allowedIds;
+    if (typeof list === 'string') list = list.split(',');
+    list = (list || []).map(function (x) { return String(x).trim(); }).filter(function (x) { return x.length > 0; });
+    if (!list.length) list = ownerId ? [ownerId] : [];
+    return list;
+  })();
+  function isAllowed(id) { return allowed.indexOf(String(id)) >= 0; }
   var ttl = o.ttl || 3600;
 
   function key(chatId) { return 's:' + chatId; }
@@ -2630,10 +2640,10 @@ module.exports = function createBot(o) {
   async function handleText(chatId, text, fromId) {
     var t = String(text || '').trim();
 
-    if (!ownerId) {
+    if (!allowed.length) {
       return send(chatId, 'البوت لسه مش متظبّط. الـchat id بتاعك: <code>' + esc(fromId) + '</code>');
     }
-    if (String(fromId) !== ownerId) {
+    if (!isAllowed(fromId)) {
       return send(chatId, 'البوت ده خاص بصاحبه بس.');
     }
     if (t === '/start' || t === '/menu' || t === '/help' || t === 'رجوع') {
@@ -2682,7 +2692,7 @@ module.exports = function createBot(o) {
   async function handleCallback(q) {
     var data = q.data || '';
     var chatId = q.message.chat.id;
-    if (ownerId && String(q.from.id) !== ownerId) return;
+    if (allowed.length && !isAllowed(q.from.id)) return;
     if (data === 'menu') { await store.del(key(chatId)); return send(chatId, MENU_TEXT, menuKeyboard()); }
     if (data === 'src') return send(chatId, sourcesText(), [[{ text: '⬅️ المنيو', callback_data: 'menu' }]]);
     if (data.indexOf('g:') === 0) {
@@ -2700,7 +2710,7 @@ module.exports = function createBot(o) {
     if (u.callback_query) return handleCallback(u.callback_query);
   }
 
-  return { handleUpdate: handleUpdate, menuText: MENU_TEXT, sourcesText: sourcesText };
+  return { handleUpdate: handleUpdate, menuText: MENU_TEXT, sourcesText: sourcesText, allowedIds: allowed };
 };
 
 };
@@ -2712,6 +2722,7 @@ var createBot = req('bot');
 
 var TOKEN = process.env.BOT_TOKEN || '';
 var OWNER_ID = process.env.OWNER_ID || '';
+var ALLOWED_IDS = process.env.ALLOWED_IDS || '';
 var PORT = process.env.PORT || 8080;
 var API = 'https://api.telegram.org/bot' + TOKEN + '/';
 
@@ -2735,6 +2746,7 @@ var store = {
 
 var bot = createBot({
   ownerId: OWNER_ID,
+  allowedIds: ALLOWED_IDS,
   store: store,
   send: async function (chatId, text, keyboard) {
     await api('sendMessage', {
@@ -2809,6 +2821,15 @@ http.createServer(async function (req, res) {
     var r = await fetch(API + 'setWebhook?url=' + encodeURIComponent(origin + '/tg'));
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(await r.text());
+  }
+
+  // Allow-list check without messaging anyone: /allow?key=SETUP_KEY&id=123
+  if (url.pathname === '/allow') {
+    var sk = process.env.SETUP_KEY || '';
+    if (!sk || url.searchParams.get('key') !== sk) { res.writeHead(403); return res.end('forbidden'); }
+    var who = String(url.searchParams.get('id') || '');
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ id: who, allowed: bot.allowedIds.indexOf(who) >= 0, count: bot.allowedIds.length }));
   }
 
   if (url.pathname === '/whoami') {
