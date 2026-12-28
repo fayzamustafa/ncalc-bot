@@ -1338,8 +1338,8 @@ N.reg({
   title: 'Defibrillation energy',
   sub: 'J/kg — paediatric / adult',
   refs: [
-    'Panchal AR, Bartos JA, Cabañas JG, et al. Part 3: Adult Basic and Advanced Life Support: 2020 American Heart Association Guidelines. Circulation. 2020;142(16_suppl_2):S366–S468 — البالغين: 120–200 J biphasic حسب الشركة، 360 J monophasic.',
-    'Topjian AA, Raymond TT, Atkins D, et al. Part 4: Pediatric Basic and Advanced Life Support: 2020 AHA Guidelines. Circulation. 2021;143(2):e3–e42 — الأطفال: 2 J/kg أول صدمة، 4 J/kg بعدها، وأقصى 10 J/kg أو جرعة البالغ.'
+    'Panchal AR, Bartos JA, Cabañas JG, et al. Part 3: Adult Basic and Advanced Life Support: 2020 American Heart Association Guidelines. Circulation. 2020;142(16_suppl_2):S366–S468 — adults: 120–200 J biphasic per manufacturer, 360 J monophasic.',
+    'Topjian AA, Raymond TT, Atkins D, et al. Part 4: Pediatric Basic and Advanced Life Support: 2020 AHA Guidelines. Circulation. 2021;143(2):e3–e42 — children: 2 J/kg first shock, 4 J/kg after that, maximum 10 J/kg or the adult dose.'
   ],
   fields: [
     { key: 'mode', label: 'Patient', unit: '', type: 'choice', req: true, choices: ['Paediatric', 'Adult'] },
@@ -1349,23 +1349,23 @@ N.reg({
     var p = String(v.mode).indexOf('Paediatric') >= 0, w = +v.wt;
     if (p) {
       return {
-        head: 'الأولى = ' + num(w * 2, 0) + ' J، التانية = ' + num(w * 4, 0) + ' J',
+        head: 'First = ' + num(w * 2, 0) + ' J, second = ' + num(w * 4, 0) + ' J',
         steps: [
-          { t: '١. الصدمة الأولى', d: '2 J/kg × ' + num(w, 1) + ' kg = ' + num(w * 2, 0) + ' J' },
-          { t: '٢. الصدمات بعد كده', d: '4 J/kg × ' + num(w, 1) + ' kg = ' + num(w * 4, 0) + ' J' },
-          { t: '٣. السقف', d: 'أقصى 10 J/kg = ' + num(w * 10, 0) + ' J، أو جرعة البالغ لو أقل' }
+          { t: '1. First shock', d: '2 J/kg × ' + num(w, 1) + ' kg = ' + num(w * 2, 0) + ' J' },
+          { t: '2. Later shocks', d: '4 J/kg × ' + num(w, 1) + ' kg = ' + num(w * 4, 0) + ' J' },
+          { t: '3. Ceiling', d: 'maximum 10 J/kg = ' + num(w * 10, 0) + ' J, or the adult dose if that is lower' }
         ],
-        notes: ['حسب AHA 2020 (PALS). استخدم أقل طاقة كافية ونظّم الشحنات على الأجهزة المتوفرة.'],
+        notes: ['Per AHA 2020 (PALS). Use the lowest adequate energy and match the settings to the device you have.'],
         refs: ['Topjian AA, et al. Circulation. 2021;143:e3–e42 (AHA PALS 2020).']
       };
     }
     return {
-      head: 'Biphasic 120–200 J (حسب الشركة) — Monophasic 360 J',
+      head: 'Biphasic 120–200 J (per manufacturer) — Monophasic 360 J',
       steps: [
-        { t: '١. النوع', d: 'لو الجهاز biphasic: استخدم المدى اللي الشركة المصنّعة بتوصي به (120–200 J) — كل جهاز ليه طاقته.' },
-        { t: '٢. Monophasic', d: '360 J لكل صدمة.' }
+        { t: '1. Device type', d: 'If the device is biphasic: use the range the manufacturer recommends (120–200 J); each device has its own energy.' },
+        { t: '2. Monophasic', d: '360 J for every shock.' }
       ],
-      notes: ['الوزن مش مستخدم في البالغين؛ الطاقة على الجهاز مش على الوزن.'],
+      notes: ['Weight is not used in adults; the energy follows the device, not the weight.'],
       refs: ['Panchal AR, et al. Circulation. 2020;142(16_suppl_2):S366–S468.']
     };
   }
@@ -1375,17 +1375,17 @@ N.reg({
   id: 'transfuse', group: 'emerg',
   title: 'Transfusion volume',
   sub: 'PRBC 10–15 mL/kg',
-  refs: ['New HV, Berryman J, Bolton-Maggs PHB, et al. Guidelines on transfusion for fetuses, neonates and older children. Br J Haematol. 2016;175(5):784–828 — حجم كرات الدم المرصوص 10–15 mL/kg.'],
+  refs: ['New HV, Berryman J, Bolton-Maggs PHB, et al. Guidelines on transfusion for fetuses, neonates and older children. Br J Haematol. 2016;175(5):784–828 — packed red cell volume 10–15 mL/kg.'],
   fields: [{ key: 'wt', label: 'Weight', unit: 'kg', type: 'num', min: 0.4, max: 250, req: true }],
   run: function (v) {
     var w = +v.wt;
     return {
       head: 'PRBC = ' + num(w * 10, 0) + '–' + num(w * 15, 0) + ' mL',
       steps: [
-        { t: '١. المدى', d: '10 mL/kg = ' + num(w * 10, 0) + ' mL، 15 mL/kg = ' + num(w * 15, 0) + ' mL' },
-        { t: '٢. القرار', d: 'الحجم الفعلي بيعتمد على الهيموجلوبين والحالة السريرية وبروتوكول نقل الدم — الرقم ده مدى عام من الجايدلاين.' }
+        { t: '1. Range', d: '10 mL/kg = ' + num(w * 10, 0) + ' mL, 15 mL/kg = ' + num(w * 15, 0) + ' mL' },
+        { t: '2. Decision', d: 'The actual volume depends on the haemoglobin, the clinical state and the transfusion protocol; this number is the general range from the guideline.' }
       ],
-      notes: ['في نقل الدم Noزم تحقق الهوية والزمرة ومراقبة العلامات الحيوية — البوت مش بيدير النقل.'],
+      notes: ['For a transfusion you must verify identity and blood group and monitor vital signs; the bot does not manage the transfusion.'],
       refs: ['New HV, et al. Br J Haematol. 2016;175:784–828.']
     };
   }
@@ -1396,8 +1396,8 @@ N.reg({
   title: 'Parkland (burns)',
   sub: '4 mL × kg × %TBSA',
   refs: [
-    'Baxter CR, Shires T. Physiological response to crystalloid resuscitation of severe burns. Ann N Y Acad Sci. 1968;150(3):874–894 — معادلة Parkland الأصلية.',
-    'ملاحظة مهمة: ATLS (10th ed.) والـABA بيوصوا بالبدء بـ2 mL/kg/% وتعديل المعدل حسب إدرار البول، لأن 4 mL/kg/% بتسبب over-resuscitation في ناس كتير. المعادلة مثيرة للجدل ومش ثابتة.'
+    'Baxter CR, Shires T. Physiological response to crystalloid resuscitation of severe burns. Ann N Y Acad Sci. 1968;150(3):874–894 — the original Parkland formula.',
+    'Important: ATLS (10th ed.) and the ABA recommend starting at 2 mL/kg/% and titrating to urine output, because 4 mL/kg/% causes over-resuscitation in many patients. The formula is debated and not settled.'
   ],
   fields: [
     { key: 'wt', label: 'Weight', unit: 'kg', type: 'num', min: 1, max: 300, req: true },
@@ -1409,13 +1409,13 @@ N.reg({
     var remaining = Math.max(0, 8 - (+v.hrs));
     var rate = remaining > 0 ? first8 / remaining : total / 2 / 16;
     return {
-      head: '24 ساعة = ' + num(total, 0) + ' mL — النص الأول ' + num(first8, 0) + ' mL في 8 ساعات',
+      head: '24 hours = ' + num(total, 0) + ' mL — first half ' + num(first8, 0) + ' mL over 8 hours',
       steps: [
-        { t: '١. الحجم الكلي', d: '4 mL × ' + num(+v.wt) + ' kg × ' + num(+v.tbsa, 0) + '% = ' + num(total, 0) + ' mL في 24 ساعة (Ringer\'s lactate)' },
-        { t: '٢. أول 8 ساعات', d: 'نص الحجم = ' + num(first8, 0) + ' mL من وقت الحرق' },
-        { t: '٣. المعدل الحالي', d: remaining > 0 ? 'باقي ' + num(remaining, 1) + ' ساعة من الـ8 → ' + num(rate, 0) + ' mL/hr' : 'الـ8 ساعات خلصت → النص التاني على 16 ساعة = ' + num(rate, 0) + ' mL/hr' }
+        { t: '1. Total volume', d: '4 mL × ' + num(+v.wt) + ' kg × ' + num(+v.tbsa, 0) + '% = ' + num(total, 0) + ' mL over 24 hours (Ringer\'s lactate)' },
+        { t: '2. First 8 hours', d: 'half the volume = ' + num(first8, 0) + ' mL from the time of the burn' },
+        { t: '3. Current rate', d: remaining > 0 ? num(remaining, 1) + ' hours of the 8 left → ' + num(rate, 0) + ' mL/hr' : 'the 8 hours are over → the second half over 16 hours = ' + num(rate, 0) + ' mL/hr' }
       ],
-      notes: ['المعادلة مثيرة للجدل: ATLS والـABA بيبدأوا بـ2 mL/kg/% ويعدّلوا على إدرار البول (هدف 0.5–1 mL/kg/h للبالغ). الرقم ده حساب على الصيغة الأصلية مش توصية.' ],
+      notes: ['The formula is debated: ATLS and the ABA start at 2 mL/kg/% and titrate to urine output (target 0.5–1 mL/kg/h in adults). This number is arithmetic on the original formula, not a recommendation.' ],
       refs: ['Baxter CR, Shires T. Ann N Y Acad Sci. 1968;150:874–894.', 'ATLS, 10th ed. American College of Surgeons.']
     };
   }
@@ -1439,10 +1439,10 @@ N.reg({
     return {
       head: 'ABL = ' + num(abl, 0) + ' mL',
       steps: [
-        { t: '١. حجم الدم', d: 'EBV = ' + f + ' mL/kg × ' + num(+v.wt) + ' kg = ' + num(ebv, 0) + ' mL' },
-        { t: '٢. الفقد المسموح', d: 'ABL = EBV × (Hct أول − Hct هدف) ÷ Hct أول = ' + num(ebv, 0) + ' × (' + num(+v.h0, 0) + ' − ' + num(+v.h1, 0) + ') ÷ ' + num(+v.h0, 0) + ' = ' + num(abl, 0) + ' mL' }
+        { t: '1. Blood volume', d: 'EBV = ' + f + ' mL/kg × ' + num(+v.wt) + ' kg = ' + num(ebv, 0) + ' mL' },
+        { t: '2. Allowable loss', d: 'ABL = EBV × (Hct initial − Hct target) ÷ Hct initial = ' + num(ebv, 0) + ' × (' + num(+v.h0, 0) + ' − ' + num(+v.h1, 0) + ') ÷ ' + num(+v.h0, 0) + ' = ' + num(abl, 0) + ' mL' }
       ],
-      notes: ['الفقد التقديري بيتحسب قبل الجراحة وبعدها بنفس المعادلة مع الهيماتوكريت المحدث.'],
+      notes: ['Estimated loss is calculated before surgery and after it with the same formula using the updated haematocrit.'],
       refs: ['Gross JB. Anesthesiology. 1983;58:277–280.']
     };
   }
@@ -1455,7 +1455,7 @@ N.reg({
   refs: [
     'Bazett HC. An analysis of the time-relations of electrocardiograms. Heart. 1920;7:353–370 — QTc = QT ÷ √RR.',
     'Fridericia LS. Die Systolendauer im Elektrokardiogramm bei normalen Menschen und bei Herzkranken. Acta Med Scand. 1920;53:469–486 — QTc = QT ÷ ∛RR.',
-    'ملاحظة: معروف إن Bazett بتصحح زيادة (overcorrect) عند النبض العالي وبتقل عند النبض البطيء، فممكن تطلع QTc مرتفع كاذب في التسارع. Fridericia أدق في المدى ده.'
+    'Note: Bazett is known to overcorrect at high rates and undercorrect at slow rates, so it can produce a falsely long QTc in tachycardia. Fridericia is more accurate in that range.'
   ],
   fields: [
     { key: 'qt', label: 'Measured QT', unit: 'ms', type: 'num', min: 150, max: 700, req: true },
@@ -1467,11 +1467,11 @@ N.reg({
     return {
       head: 'QTc (Bazett) = ' + num(baz, 0) + ' ms — Fridericia = ' + num(fri, 0) + ' ms',
       steps: [
-        { t: '١. RR', d: 'RR = 60 ÷ ' + num(+v.hr, 0) + ' = ' + num(rr, 3) + ' ثانية' },
-        { t: '٢. Bazett', d: 'QTc = ' + num(+v.qt, 0) + ' ÷ √' + num(rr, 3) + ' = ' + num(baz, 0) + ' ms' },
-        { t: '٣. Fridericia', d: 'QTc = ' + num(+v.qt, 0) + ' ÷ ∛' + num(rr, 3) + ' = ' + num(fri, 0) + ' ms' }
+        { t: '1. RR', d: 'RR = 60 ÷ ' + num(+v.hr, 0) + ' = ' + num(rr, 3) + ' seconds' },
+        { t: '2. Bazett', d: 'QTc = ' + num(+v.qt, 0) + ' ÷ √' + num(rr, 3) + ' = ' + num(baz, 0) + ' ms' },
+        { t: '3. Fridericia', d: 'QTc = ' + num(+v.qt, 0) + ' ÷ ∛' + num(rr, 3) + ' = ' + num(fri, 0) + ' ms' }
       ],
-      notes: ['Bazett هي الشائعة بس بتصحح زيادة مع النبض العالي؛ لو النبض أعلى من 100 خد Fridericia في الحسبان كمان.', 'الحدود المعتادة: QTc أكبر من 450 ms (ذكر) أو 460–470 ms (أنثى) يعتبر مطوّل.'],
+      notes: ['Bazett is the common one but overcorrects at high rates; if the rate is above 100 also consider Fridericia.', 'Usual limits: a QTc above 450 ms (male) or 460–470 ms (female) counts as prolonged.'],
       refs: ['Bazett HC. Heart. 1920;7:353–370.', 'Fridericia LS. Acta Med Scand. 1920;53:469–486.']
     };
   }
@@ -1481,7 +1481,7 @@ N.reg({
   id: 'rsbi', group: 'emerg',
   title: 'RSBI (ventilator weaning)',
   sub: 'rapid shallow breathing index',
-  refs: ['Yang KL, Tobin MJ. A prospective study of indexes predicting the outcome of trials of weaning from mechanical ventilation. N Engl J Med. 1991;324(21):1445–1450 — RSBI أقل من 105.'],
+  refs: ['Yang KL, Tobin MJ. A prospective study of indexes predicting the outcome of trials of weaning from mechanical ventilation. N Engl J Med. 1991;324(21):1445–1450 — RSBI below 105.'],
   fields: [
     { key: 'rr', label: 'Respiratory rate', unit: '/min', type: 'num', min: 1, max: 80, req: true },
     { key: 'vt', label: 'Tidal volume', unit: 'mL', type: 'num', min: 20, max: 2000, req: true }
@@ -1489,9 +1489,9 @@ N.reg({
   run: function (v) {
     var r = (+v.rr) / ((+v.vt) / 1000);
     return {
-      head: 'RSBI = ' + num(r, 0) + ' — ' + (r < 105 ? 'أقل من 105: احتمال نجاح الفطام أعلى' : '105 أو أكتر: احتمال فشل الفطام أعلى'),
-      steps: [{ t: '١. الحساب', d: 'RSBI = RR ÷ VT(L) = ' + num(+v.rr, 0) + ' ÷ ' + num((+v.vt) / 1000, 2) + ' = ' + num(r, 0) + ' breath/min/L' }],
-      notes: ['بيتحسب على تنفس تلقائي (spontaneous) ومش بعد إزالة الفنتليتور كلياً.'],
+      head: 'RSBI = ' + num(r, 0) + ' — ' + (r < 105 ? 'below 105: weaning is more likely to succeed' : '105 or more: weaning is more likely to fail'),
+      steps: [{ t: '1. Calculation', d: 'RSBI = RR ÷ VT(L) = ' + num(+v.rr, 0) + ' ÷ ' + num((+v.vt) / 1000, 2) + ' = ' + num(r, 0) + ' breath/min/L' }],
+      notes: ['Calculated on spontaneous breathing, not after full removal of the ventilator.'],
       refs: ['Yang KL, Tobin MJ. N Engl J Med. 1991;324:1445–1450.']
     };
   }
@@ -1501,7 +1501,7 @@ N.reg({
   id: 'minvent', group: 'emerg',
   title: 'Minute ventilation',
   sub: 'VT × RR',
-  refs: ['West JB. Respiratory Physiology: The Essentials, 10th ed. Wolters Kluwer — minute ventilation = حجم النفس × معدل التنفس.'],
+  refs: ['West JB. Respiratory Physiology: The Essentials, 10th ed. Wolters Kluwer — minute ventilation = tidal volume × respiratory rate.'],
   fields: [
     { key: 'vt', label: 'Tidal volume', unit: 'mL', type: 'num', min: 20, max: 2000, req: true },
     { key: 'rr', label: 'Respiratory rate', unit: '/min', type: 'num', min: 1, max: 80, req: true }
@@ -1510,7 +1510,7 @@ N.reg({
     var ve = (+v.vt) * (+v.rr) / 1000;
     return {
       head: 'Minute ventilation = ' + num(ve, 2) + ' L/min',
-      steps: [{ t: '١. الحساب', d: 'VE = VT × RR = ' + num(+v.vt, 0) + ' mL × ' + num(+v.rr, 0) + ' = ' + num(ve * 1000, 0) + ' mL/min = ' + num(ve, 2) + ' L/min' }],
+      steps: [{ t: '1. Calculation', d: 'VE = VT × RR = ' + num(+v.vt, 0) + ' mL × ' + num(+v.rr, 0) + ' = ' + num(ve * 1000, 0) + ' mL/min = ' + num(ve, 2) + ' L/min' }],
       refs: ['West JB. Respiratory Physiology, 10th ed.']
     };
   }
@@ -1531,11 +1531,11 @@ N.reg({
     return {
       head: 'CaO2 = ' + num(bound + dis, 1) + ' mL O2/dL',
       steps: [
-        { t: '١. المرتبط بالهيموجلوبين', d: '1.34 × ' + num(+v.hb, 1) + ' × ' + num((+v.sao2) / 100, 2) + ' = ' + num(bound, 2) },
-        { t: '٢. المذاب', d: '0.003 × ' + num(+v.pao2, 0) + ' = ' + num(dis, 3) },
-        { t: '٣. المجموع', d: num(bound, 2) + ' + ' + num(dis, 3) + ' = ' + num(bound + dis, 2) + ' mL O2/dL' }
+        { t: '1. Bound to haemoglobin', d: '1.34 × ' + num(+v.hb, 1) + ' × ' + num((+v.sao2) / 100, 2) + ' = ' + num(bound, 2) },
+        { t: '2. Dissolved', d: '0.003 × ' + num(+v.pao2, 0) + ' = ' + num(dis, 3) },
+        { t: '3. Total', d: num(bound, 2) + ' + ' + num(dis, 3) + ' = ' + num(bound + dis, 2) + ' mL O2/dL' }
       ],
-      notes: ['الجزء المذاب صغير جداً — الOxygen اللي بيتنقل أساساً على الهيموجلوبين، عشان كده الهيموجلوبين هو اللي بيحرك الرقم.'],
+      notes: ['The dissolved part is tiny; oxygen is carried mainly on haemoglobin, so haemoglobin is what moves this number.'],
       refs: ['West JB. Respiratory Physiology, 10th ed.']
     };
   }
@@ -1545,7 +1545,7 @@ N.reg({
   id: 'co', group: 'emerg',
   title: 'Cardiac output and index',
   sub: 'CO = HR × SV',
-  refs: ['West JB. Respiratory Physiology, 10th ed.; Mosteller RD. N Engl J Med. 1987;317:1098 — CO و BSA لـcardiac index.'],
+  refs: ['West JB. Respiratory Physiology, 10th ed.; Mosteller RD. N Engl J Med. 1987;317:1098 — CO and BSA for cardiac index.'],
   fields: [
     { key: 'hr', label: 'Pulse', unit: '/min', type: 'num', min: 20, max: 220, req: true },
     { key: 'sv', label: 'Stroke volume', unit: 'mL', type: 'num', min: 5, max: 250, req: true },
@@ -1559,9 +1559,9 @@ N.reg({
     return {
       head: 'CO = ' + num(co, 2) + ' L/min — CI = ' + num(ci, 2) + ' L/min/m²',
       steps: [
-        { t: '١. CO', d: 'CO = HR × SV = ' + num(+v.hr, 0) + ' × ' + num(+v.sv, 0) + ' mL = ' + num(co * 1000, 0) + ' mL/min = ' + num(co, 2) + ' L/min' },
-        { t: '٢. BSA', d: 'BSA (Mosteller) = √(' + num(+v.h, 0) + ' × ' + num(+v.wt) + ' ÷ 3600) = ' + num(bsa, 2) + ' m²' },
-        { t: '٣. CI', d: 'CI = ' + num(co, 2) + ' ÷ ' + num(bsa, 2) + ' = ' + num(ci, 2) + ' L/min/m² (طبيعي 2.5–4)' }
+        { t: '1. CO', d: 'CO = HR × SV = ' + num(+v.hr, 0) + ' × ' + num(+v.sv, 0) + ' mL = ' + num(co * 1000, 0) + ' mL/min = ' + num(co, 2) + ' L/min' },
+        { t: '2. BSA', d: 'BSA (Mosteller) = √(' + num(+v.h, 0) + ' × ' + num(+v.wt) + ' ÷ 3600) = ' + num(bsa, 2) + ' m²' },
+        { t: '3. CI', d: 'CI = ' + num(co, 2) + ' ÷ ' + num(bsa, 2) + ' = ' + num(ci, 2) + ' L/min/m² (normal 2.5–4)' }
       ],
       refs: ['Mosteller RD. N Engl J Med. 1987;317:1098.']
     };
@@ -1582,8 +1582,8 @@ N.reg({
     var s = ((+v.map) - (+v.cvp)) * 80 / (+v.co);
     return {
       head: 'SVR = ' + num(s, 0) + ' dyn·s·cm⁻⁵',
-      steps: [{ t: '١. الحساب', d: 'SVR = (MAP − CVP) × 80 ÷ CO = (' + num(+v.map, 0) + ' − ' + num(+v.cvp, 0) + ') × 80 ÷ ' + num(+v.co, 2) + ' = ' + num(s, 0) + ' (طبيعي 800–1200)' }],
-      notes: ['لو عايز SVRI اقسم على الـBSA (طبيعي 1970–2390 dyn·s·cm⁻⁵·m²).'],
+      steps: [{ t: '1. Calculation', d: 'SVR = (MAP − CVP) × 80 ÷ CO = (' + num(+v.map, 0) + ' − ' + num(+v.cvp, 0) + ') × 80 ÷ ' + num(+v.co, 2) + ' = ' + num(s, 0) + ' (normal 800–1200)' }],
+      notes: ['For SVRI divide by BSA (normal 1970–2390 dyn·s·cm⁻⁵·m²).'],
       refs: ['West JB. Respiratory Physiology, 10th ed.']
     };
   }
@@ -1594,8 +1594,8 @@ N.reg({
   title: 'Noradrenaline (mL/hr)',
   sub: 'mcg/kg/min → mL/hr',
   refs: [
-    'Evans L, Rhodes A, Alhazzani W, et al. Surviving Sepsis Campaign: International Guidelines for Management of Sepsis and Septic Shock 2021. Crit Care Med. 2021;49(11):e1063–e1143 — النورأدرينالين هو الرافع الأول.',
-    'Gatford JD, Phillips N. Nursing Calculations, 9th ed. Elsevier — حساب infusion rate from dose and concentration.'
+    'Evans L, Rhodes A, Alhazzani W, et al. Surviving Sepsis Campaign: International Guidelines for Management of Sepsis and Septic Shock 2021. Crit Care Med. 2021;49(11):e1063–e1143 — noradrenaline is the first-line vasopressor.',
+    'Gatford JD, Phillips N. Nursing Calculations, 9th ed. Elsevier — calculating infusion rate from dose and concentration.'
   ],
   fields: [
     { key: 'wt', label: 'Weight', unit: 'kg', type: 'num', min: 0.4, max: 250, req: true },
@@ -1605,12 +1605,12 @@ N.reg({
   run: function (v) {
     var rate = (+v.dose) * (+v.wt) * 60 / (+v.conc);
     return {
-      head: 'السرعة = ' + num(rate, 1) + ' mL/hr',
+      head: 'Rate = ' + num(rate, 1) + ' mL/hr',
       steps: [
-        { t: '١. الحساب', d: 'mL/hr = (mcg/kg/min × kg × 60) ÷ تركيز mcg/mL = (' + num(+v.dose, 3) + ' × ' + num(+v.wt) + ' × 60) ÷ ' + num(+v.conc, 2) + ' = ' + num(rate, 2) + ' mL/hr' },
-        { t: '٢. التركيز Noزم يكون', d: 'مثال: 4 mg في 250 mL = 16 mcg/mL. لو التركيز مختلف Noزم تكتبه هو.' }
+        { t: '1. Calculation', d: 'mL/hr = (mcg/kg/min × kg × 60) ÷ concentration in mcg/mL = (' + num(+v.dose, 3) + ' × ' + num(+v.wt) + ' × 60) ÷ ' + num(+v.conc, 2) + ' = ' + num(rate, 2) + ' mL/hr' },
+        { t: '2. The concentration', d: 'Example: 4 mg in 250 mL = 16 mcg/mL. If your concentration differs you must enter it.' }
       ],
-      notes: ['النورأدرينالين بيتحط في خط مركزي حسب البروتوكول، ومحتاج مراقبة ضغط مستمرة.', 'البوت مابيحسبش الجرعة نفسها — بيحوّل اللي مكتوب لسرعة على المضخة.'],
+      notes: ['Noradrenaline goes through a central line per protocol and needs continuous blood pressure monitoring.', 'The bot does not calculate the dose itself; it converts what is written into a pump rate.'],
       refs: ['Evans L, et al. Crit Care Med. 2021;49:e1063–e1143.', 'Gatford & Phillips, Nursing Calculations, 9th ed.']
     };
   }
@@ -1621,8 +1621,8 @@ N.reg({
   title: 'Propofol (mL/hr)',
   sub: 'mg/kg/hr → mL/hr',
   refs: [
-    'BNF (current edition), BMJ Group / RPS — بروبوفول 1% = 10 mg/mL، والحد الأعلى المعتاد للتهدئة في العناية 4 mg/kg/hr مع مراقبة.',
-    'Gatford JD, Phillips N. Nursing Calculations, 9th ed. Elsevier — تحويل الجرعة لسرعة على المضخة.'
+    'BNF (current edition), BMJ Group / RPS — propofol 1% = 10 mg/mL, and the usual upper limit for sedation in critical care is 4 mg/kg/hr with monitoring.',
+    'Gatford JD, Phillips N. Nursing Calculations, 9th ed. Elsevier — converting a dose into a pump rate.'
   ],
   fields: [
     { key: 'wt', label: 'Weight', unit: 'kg', type: 'num', min: 0.4, max: 250, req: true },
@@ -1631,15 +1631,15 @@ N.reg({
   ],
   run: function (v) {
     var mgHr = (+v.dose) * (+v.wt), rate = mgHr / (+v.conc);
-    var warn = (+v.dose) > 4 ? 'الجرعة المطلوبة ' + num(+v.dose, 1) + ' mg/kg/hr أعلى من الحد الأعلى المعتاد (4 mg/kg/hr). خطر propofol infusion syndrome بيرتفع مع الجرعات العالية والمدة الطويلة.' : null;
+    var warn = (+v.dose) > 4 ? 'The requested dose of ' + num(+v.dose, 1) + ' mg/kg/hr is above the usual upper limit (4 mg/kg/hr). The risk of propofol infusion syndrome rises with high doses and long duration.' : null;
     return {
-      head: 'السرعة = ' + num(rate, 1) + ' mL/hr',
+      head: 'Rate = ' + num(rate, 1) + ' mL/hr',
       warn: warn,
       steps: [
-        { t: '١. المليجرام في الساعة', d: num(+v.dose, 2) + ' mg/kg/hr × ' + num(+v.wt) + ' kg = ' + num(mgHr, 1) + ' mg/hr' },
-        { t: '٢. السرعة', d: num(mgHr, 1) + ' mg/hr ÷ ' + num(+v.conc, 1) + ' mg/mL = ' + num(rate, 2) + ' mL/hr' }
+        { t: '1. Milligrams per hour', d: num(+v.dose, 2) + ' mg/kg/hr × ' + num(+v.wt) + ' kg = ' + num(mgHr, 1) + ' mg/hr' },
+        { t: '2. Rate', d: num(mgHr, 1) + ' mg/hr ÷ ' + num(+v.conc, 1) + ' mg/mL = ' + num(rate, 2) + ' mL/hr' }
       ],
-      notes: ['1% = 10 mg/mL. راجع بروتوكول التهدئة عندك وعلامات propofol infusion syndrome (حماض، ارتفاع إنزيمات، اضطراب نظم).'],
+      notes: ['1% = 10 mg/mL. Check your sedation protocol and the signs of propofol infusion syndrome (acidosis, rising enzymes, arrhythmia).'],
       refs: ['BNF (current edition).', 'Gatford & Phillips, Nursing Calculations, 9th ed.']
     };
   }
