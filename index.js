@@ -1654,11 +1654,11 @@ var num = N.num;
 
 var R_AA = 'Mihatsch W, Fewtrell M, Goulet O, et al. ESPGHAN/ESPEN/ESPR/CSPEN guidelines on pediatric parenteral nutrition: amino acids. Clin Nutr. 2018;37(6 Pt B):2315–2323.';
 var R_LIP = 'Lapillonne A, Fidler Mis N, Goulet O, et al. ESPGHAN/ESPEN/ESPR/CSPEN guidelines on pediatric parenteral nutrition: lipids. Clin Nutr. 2018;37(6 Pt B):2324–2338.';
-var R_EN = 'Joosten K, Embleton N, Yan W, Senterre T. ESPGHAN/ESPEN/ESPR/CSPEN guidelines on pediatric parenteral nutrition: energy. Clin Nutr. 2018;37(6 Pt B):2303–2314 — 3.4 kcal/g dextrose، 4 kcal/g amino acids، 9 kcal/g lipid.';
+var R_EN = 'Joosten K, Embleton N, Yan W, Senterre T. ESPGHAN/ESPEN/ESPR/CSPEN guidelines on pediatric parenteral nutrition: energy. Clin Nutr. 2018;37(6 Pt B):2303–2314 — 3.4 kcal/g dextrose, 4 kcal/g amino acids, 9 kcal/g lipid.';
 var R_FL = 'Jochum F, Moltu SJ, Senterre T, et al. ESPGHAN/ESPEN/ESPR/CSPEN guidelines on pediatric parenteral nutrition: fluid and electrolytes. Clin Nutr. 2018;37(6 Pt B):2295–2302.';
-var R_GOM = 'Gomella TL, et al. Neonatology: Management, Procedures, On-Call Problems, Diseases, and Drugs, 8th ed. McGraw-Hill — GIR وDextrose dilution.';
+var R_GOM = 'Gomella TL, et al. Neonatology: Management, Procedures, On-Call Problems, Diseases, and Drugs, 8th ed. McGraw-Hill — GIR and dextrose dilution.';
 
-var NOTE_ORDER = 'ده حساب على النظام اللي مكتوب في الوصفة. البوت مش بيوصف تركيب TPN، والتركيب النهائي مسؤولية الصيدلية والطبيب.';
+var NOTE_ORDER = 'This is arithmetic on the regimen written on the prescription. The bot does not prescribe a TPN composition; the final composition is the responsibility of the pharmacy and the doctor.';
 
 N.reg({
   id: 'tpn_aa', group: 'neo',
@@ -1673,12 +1673,12 @@ N.reg({
   run: function (v) {
     var g = (+v.gkg) * (+v.wt), ml = g / ((+v.conc) / 100);
     return {
-      head: 'الأحماض الأمينية = ' + num(g, 2) + ' g/day = ' + num(ml, 1) + ' mL/day',
+      head: 'Amino acids = ' + num(g, 2) + ' g/day = ' + num(ml, 1) + ' mL/day',
       steps: [
-        { t: '١. الجرام', d: num(+v.gkg, 2) + ' g/kg/day × ' + num(+v.wt) + ' kg = ' + num(g, 2) + ' g/day' },
-        { t: '٢. الحجم', d: num(g, 2) + ' g ÷ ' + num(+v.conc, 0) + '% (' + num((+v.conc) / 100, 2) + ' g/mL) = ' + num(ml, 2) + ' mL/day' }
+        { t: '1. Grams', d: num(+v.gkg, 2) + ' g/kg/day × ' + num(+v.wt) + ' kg = ' + num(g, 2) + ' g/day' },
+        { t: '2. Volume', d: num(g, 2) + ' g ÷ ' + num(+v.conc, 0) + '% (' + num((+v.conc) / 100, 2) + ' g/mL) = ' + num(ml, 2) + ' mL/day' }
       ],
-      notes: [NOTE_ORDER, 'ESPGHAN 2018: البدء 1.5–2.5 g/kg/day والزيادة لحد 3.5–4 g/kg/day في المبتسرين. الرقم ده حساب مش توصية.'],
+      notes: [NOTE_ORDER, 'ESPGHAN 2018: start at 1.5–2.5 g/kg/day and increase up to 3.5–4 g/kg/day in preterm infants. This number is arithmetic, not a recommendation.'],
       refs: [R_AA]
     };
   }
@@ -1698,13 +1698,13 @@ N.reg({
     var g = (+v.gkg) * (+v.wt), pct = parseFloat(v.conc), kcalPerMl = String(v.conc).indexOf('20%') === 0 ? 2 : 1.1;
     var ml = g / (pct / 100), kcal = ml * kcalPerMl;
     return {
-      head: 'الدهون = ' + num(g, 2) + ' g/day = ' + num(ml, 1) + ' mL/day (' + num(kcal, 1) + ' kcal)',
+      head: 'Lipid = ' + num(g, 2) + ' g/day = ' + num(ml, 1) + ' mL/day (' + num(kcal, 1) + ' kcal)',
       steps: [
-        { t: '١. الجرام', d: num(+v.gkg, 2) + ' g/kg/day × ' + num(+v.wt) + ' kg = ' + num(g, 2) + ' g/day' },
-        { t: '٢. الحجم', d: num(g, 2) + ' g ÷ ' + pct + '% = ' + num(ml, 2) + ' mL/day' },
-        { t: '٣. السعرات', d: num(ml, 2) + ' mL × ' + kcalPerMl + ' kcal/mL = ' + num(kcal, 1) + ' kcal/day' }
+        { t: '1. Grams', d: num(+v.gkg, 2) + ' g/kg/day × ' + num(+v.wt) + ' kg = ' + num(g, 2) + ' g/day' },
+        { t: '2. Volume', d: num(g, 2) + ' g ÷ ' + pct + '% = ' + num(ml, 2) + ' mL/day' },
+        { t: '3. Calories', d: num(ml, 2) + ' mL × ' + kcalPerMl + ' kcal/mL = ' + num(kcal, 1) + ' kcal/day' }
       ],
-      notes: [NOTE_ORDER, 'ESPGHAN 2018: البدء 1–2 g/kg/day والزيادة تدريجياً لحد 3.5–4 g/kg/day. المستحلب 20% بياخد سعرات أكتر لكل mL.'],
+      notes: [NOTE_ORDER, 'ESPGHAN 2018: start at 1–2 g/kg/day and increase gradually up to 3.5–4 g/kg/day. A 20% emulsion carries more calories per mL.'],
       refs: [R_LIP]
     };
   }
@@ -1724,14 +1724,14 @@ N.reg({
     var mlDay = (+v.rate) * 24, g = (+v.dex) * mlDay / 100, kcal = g * 3.4;
     var gir = ((+v.dex) * (+v.rate)) / (6 * (+v.wt));
     return {
-      head: 'دكستروز = ' + num(g, 2) + ' g/day = ' + num(kcal, 0) + ' kcal/day — GIR ' + num(gir, 2) + ' mg/kg/min',
+      head: 'Dextrose = ' + num(g, 2) + ' g/day = ' + num(kcal, 0) + ' kcal/day — GIR ' + num(gir, 2) + ' mg/kg/min',
       steps: [
-        { t: '١. الحجم اليومي', d: num(+v.rate, 1) + ' mL/hr × 24 = ' + num(mlDay, 0) + ' mL/day' },
-        { t: '٢. الجرام', d: num(+v.dex, 1) + '% × ' + num(mlDay, 0) + ' mL ÷ 100 = ' + num(g, 2) + ' g/day' },
-        { t: '٣. السعرات', d: num(g, 2) + ' g × 3.4 kcal/g = ' + num(kcal, 0) + ' kcal/day' },
-        { t: '٤. GIR', d: 'GIR = (D% × mL/hr) ÷ (6 × وزن) = (' + num(+v.dex, 1) + ' × ' + num(+v.rate, 1) + ') ÷ (6 × ' + num(+v.wt) + ') = ' + num(gir, 2) + ' mg/kg/min' }
+        { t: '1. Daily volume', d: num(+v.rate, 1) + ' mL/hr × 24 = ' + num(mlDay, 0) + ' mL/day' },
+        { t: '2. Grams', d: num(+v.dex, 1) + '% × ' + num(mlDay, 0) + ' mL ÷ 100 = ' + num(g, 2) + ' g/day' },
+        { t: '3. Calories', d: num(g, 2) + ' g × 3.4 kcal/g = ' + num(kcal, 0) + ' kcal/day' },
+        { t: '4. GIR', d: 'GIR = (D% × mL/hr) ÷ (6 × weight) = (' + num(+v.dex, 1) + ' × ' + num(+v.rate, 1) + ') ÷ (6 × ' + num(+v.wt) + ') = ' + num(gir, 2) + ' mg/kg/min' }
       ],
-      notes: [NOTE_ORDER, 'GIR أعلى من 8–10 mg/kg/min بيحتاج مراجعة، وفوق 12 بيرفع خطر الـhyperglycaemia — راجع البروتوكول.'],
+      notes: [NOTE_ORDER, 'A GIR above 8–10 mg/kg/min needs review, and above 12 raises the risk of hyperglycaemia; check the protocol.'],
       refs: [R_EN, R_GOM]
     };
   }
@@ -1752,14 +1752,14 @@ N.reg({
     var aa = (+v.aa) * 4, dx = (+v.dex) * 3.4, lp = (+v.lip) * 9;
     var total = aa + dx + lp;
     return {
-      head: 'السعرات = ' + num(total, 1) + ' kcal/kg/day',
+      head: 'Calories = ' + num(total, 1) + ' kcal/kg/day',
       steps: [
-        { t: '١. من الأحماض الأمينية', d: num(+v.aa, 2) + ' g/kg × 4 = ' + num(aa, 1) + ' kcal/kg' },
-        { t: '٢. من الدكستروز', d: num(+v.dex, 2) + ' g/kg × 3.4 = ' + num(dx, 1) + ' kcal/kg' },
-        { t: '٣. من الدهون', d: num(+v.lip, 2) + ' g/kg × 9 = ' + num(lp, 1) + ' kcal/kg' },
-        { t: '٤. المجموع', d: num(aa, 1) + ' + ' + num(dx, 1) + ' + ' + num(lp, 1) + ' = ' + num(total, 1) + ' kcal/kg/day = ' + num(total * (+v.wt), 0) + ' kcal/day' }
+        { t: '1. From amino acids', d: num(+v.aa, 2) + ' g/kg × 4 = ' + num(aa, 1) + ' kcal/kg' },
+        { t: '2. From dextrose', d: num(+v.dex, 2) + ' g/kg × 3.4 = ' + num(dx, 1) + ' kcal/kg' },
+        { t: '3. From lipid', d: num(+v.lip, 2) + ' g/kg × 9 = ' + num(lp, 1) + ' kcal/kg' },
+        { t: '4. Total', d: num(aa, 1) + ' + ' + num(dx, 1) + ' + ' + num(lp, 1) + ' = ' + num(total, 1) + ' kcal/kg/day = ' + num(total * (+v.wt), 0) + ' kcal/day' }
       ],
-      notes: ['ESPGHAN 2018: الهدف عادة 110–135 kcal/kg/day في المبتسرين، ويقل لو الطفل على تغذية معوية. الرقم ده حساب على التركيبة المكتوبة.'],
+      notes: ['ESPGHAN 2018: the target is usually 110–135 kcal/kg/day in preterm infants, and lower when the infant is on enteral feeding. This number is arithmetic on the composition written.'],
       refs: [R_EN]
     };
   }
@@ -1783,10 +1783,10 @@ N.reg({
     return {
       head: 'Na = ' + num(naTot, 2) + ' mEq/day (' + num(naVol, 2) + ' mL) — K = ' + num(kTot, 2) + ' mEq/day (' + num(kVol, 2) + ' mL)',
       steps: [
-        { t: '١. الصوديوم', d: num(+v.na, 2) + ' mEq/kg/day × ' + num(+v.wt) + ' kg = ' + num(naTot, 2) + ' mEq/day ÷ ' + num(+v.naconc, 2) + ' mEq/mL = ' + num(naVol, 2) + ' mL' },
-        { t: '٢. البوتاسيوم', d: num(+v.k, 2) + ' mEq/kg/day × ' + num(+v.wt) + ' kg = ' + num(kTot, 2) + ' mEq/day ÷ ' + num(+v.kconc, 2) + ' mEq/mL = ' + num(kVol, 2) + ' mL' }
+        { t: '1. Sodium', d: num(+v.na, 2) + ' mEq/kg/day × ' + num(+v.wt) + ' kg = ' + num(naTot, 2) + ' mEq/day ÷ ' + num(+v.naconc, 2) + ' mEq/mL = ' + num(naVol, 2) + ' mL' },
+        { t: '2. Potassium', d: num(+v.k, 2) + ' mEq/kg/day × ' + num(+v.wt) + ' kg = ' + num(kTot, 2) + ' mEq/day ÷ ' + num(+v.kconc, 2) + ' mEq/mL = ' + num(kVol, 2) + ' mL' }
       ],
-      notes: [NOTE_ORDER, 'ESPGHAN 2018: Na 2–5 وK 1–3 mEq/kg/day في المبتسرين حسب اليوم والعمر، والزيادة بتعتمد على وظيفة الكلى وإدرار البول.', 'البوتاسيوم ميتضافش قبل ما يتأكد إدرار البول — بروتوكول الوحدة.'],
+      notes: [NOTE_ORDER, 'ESPGHAN 2018: Na 2–5 and K 1–3 mEq/kg/day in preterm infants by day and age, with increases depending on renal function and urine output.', 'Potassium is not added until urine output is confirmed; unit protocol.'],
       refs: [R_FL]
     };
   }
@@ -1799,8 +1799,8 @@ __mods["neo_gluc"] = function(module, exports, require) {
 var N = require('./core.js');
 var num = N.num;
 
-var R_PES = 'Thornton PS, Stanley CA, De Leon DD, et al. Recommendations from the Pediatric Endocrine Society for evaluation and management of persistent hypoglycemia in neonates, infants, and children. J Pediatr. 2015;167(2):238–245 — 2 mL/kg من D10 وريدياً كجرعة أولى.';
-var R_NRP = 'American Academy of Pediatrics. Textbook of Neonatal Resuscitation (NRP), 8th ed. Itasca, IL: AAP; 2021 — الجرعة من الإصدار الثامن. الإصدار التاسع صدر أكتوبر 2025 والأرقام زي ما هي (تأكيد 2025 AHA/AAP)؛ جدول الإصدار التاسع نفسه مش مقروء هنا.';
+var R_PES = 'Thornton PS, Stanley CA, De Leon DD, et al. Recommendations from the Pediatric Endocrine Society for evaluation and management of persistent hypoglycemia in neonates, infants, and children. J Pediatr. 2015;167(2):238–245 — 2 mL/kg of D10 IV as the first dose.';
+var R_NRP = 'American Academy of Pediatrics. Textbook of Neonatal Resuscitation (NRP), 8th ed. Itasca, IL: AAP; 2021 — the dose from the 8th edition. The 9th edition was published in October 2025 and the numbers are unchanged (2025 AHA/AAP confirmation); the 9th edition table itself has not been read here.';
 var R_GOM = 'Gomella TL, et al. Neonatology: Management, Procedures, On-Call Problems, Diseases, and Drugs, 8th ed. McGraw-Hill — GIR.';
 
 N.reg({
@@ -1812,12 +1812,12 @@ N.reg({
   run: function (v) {
     var ml = 2 * (+v.wt), g = 0.2 * (+v.wt);
     return {
-      head: 'الجرعة = ' + num(ml, 1) + ' mL من D10% وريدياً',
+      head: 'Dose = ' + num(ml, 1) + ' mL of D10% IV',
       steps: [
-        { t: '١. الحجم', d: '2 mL/kg × ' + num(+v.wt) + ' kg = ' + num(ml, 1) + ' mL من D10%' },
-        { t: '٢. الجلوكوز المعطى', d: '0.2 g/kg × ' + num(+v.wt) + ' kg = ' + num(g, 2) + ' g جلوكوز' }
+        { t: '1. Volume', d: '2 mL/kg × ' + num(+v.wt) + ' kg = ' + num(ml, 1) + ' mL of D10%' },
+        { t: '2. Glucose given', d: '0.2 g/kg × ' + num(+v.wt) + ' kg = ' + num(g, 2) + ' g of glucose' }
       ],
-      notes: ['D10% بس. لو عندك D25 أو D50 Noزم تتخفف — التركيز العالي بيسبب تهيج وريد ونقص صوديوم.', 'بعد الـbolus Noزم تسريب مستمر (GIR) وإعادة قياس السكر بعد 20–30 دقيقة حسب البروتوكول.'],
+      notes: ['D10% only. If you have D25 or D50 it must be diluted; a high concentration causes vein irritation and hyponatraemia.', 'After the bolus a continuous infusion (GIR) is needed, and the glucose is rechecked after 20–30 minutes per protocol.'],
       refs: [R_PES]
     };
   }
@@ -1837,9 +1837,9 @@ N.reg({
     var dex = ((+v.gir) * 6 * (+v.wt)) / (+v.rate);
     var dex2 = Math.round(dex * 2) / 2;
     return {
-      head: 'Noزم محلول D' + num(dex, 1) + '% (تقريباً D' + num(dex2, 1) + '%)',
-      steps: [{ t: '١. الحساب', d: 'D% = (GIR × 6 × وزن) ÷ معدل السائل = (' + num(+v.gir, 1) + ' × 6 × ' + num(+v.wt) + ') ÷ ' + num(+v.rate, 1) + ' = ' + num(dex, 2) + '%' }],
-      notes: ['لو الناتج أعلى من 12.5% Noزم خط مركزي — التركيزات العالية من الخط الطرفي بتسبب phlebitis.', 'التركيزات المتاحة عملياً 5% و10% و12.5%؛ التخفيف يحسب بمعادلة C1V1 = C2V2.'],
+      head: 'You need a D' + num(dex, 1) + '% solution (about D' + num(dex2, 1) + '%)',
+      steps: [{ t: '1. Calculation', d: 'D% = (GIR × 6 × weight) ÷ fluid rate = (' + num(+v.gir, 1) + ' × 6 × ' + num(+v.wt) + ') ÷ ' + num(+v.rate, 1) + ' = ' + num(dex, 2) + '%' }],
+      notes: ['If the result is above 12.5% a central line is needed; high concentrations through a peripheral line cause phlebitis.', 'The concentrations available in practice are 5%, 10% and 12.5%; dilution is worked out with C1V1 = C2V2.'],
       refs: [R_GOM, R_PES]
     };
   }
@@ -1857,13 +1857,13 @@ N.reg({
     var mlLo = mgLo / 0.1, mlHi = mgHi / 0.1;   // 0.1 mg/mL = 1:10,000
     var etLo = 0.5 * w, etHi = 1 * w;
     return {
-      head: 'وريدياً: ' + num(mlLo, 2) + '–' + num(mlHi, 2) + ' mL من 1:10,000',
+      head: 'IV: ' + num(mlLo, 2) + '–' + num(mlHi, 2) + ' mL of 1:10,000',
       steps: [
-        { t: '١. الجرعة بالملليجرام', d: '0.01–0.03 mg/kg × ' + num(w) + ' kg = ' + num(mgLo, 3) + '–' + num(mgHi, 3) + ' mg' },
-        { t: '٢. الحجم وريدياً/داخل العظم', d: 'التركيز 0.1 mg/mL (1:10,000): ' + num(mgLo, 3) + ' ÷ 0.1 = ' + num(mlLo, 2) + ' mL، و' + num(mgHi, 3) + ' ÷ 0.1 = ' + num(mlHi, 2) + ' mL' },
-        { t: '٣. عن طريق الأنبوبة (ETT)', d: '0.05–0.1 mg/kg = ' + num(0.05 * w, 3) + '–' + num(0.1 * w, 3) + ' mg = ' + num(etLo, 2) + '–' + num(etHi, 2) + ' mL من 1:10,000' }
+        { t: '1. Dose in milligrams', d: '0.01–0.03 mg/kg × ' + num(w) + ' kg = ' + num(mgLo, 3) + '–' + num(mgHi, 3) + ' mg' },
+        { t: '2. Volume IV/intraosseous', d: 'Concentration 0.1 mg/mL (1:10,000): ' + num(mgLo, 3) + ' ÷ 0.1 = ' + num(mlLo, 2) + ' mL, and ' + num(mgHi, 3) + ' ÷ 0.1 = ' + num(mlHi, 2) + ' mL' },
+        { t: '3. By tube (ETT)', d: '0.05–0.1 mg/kg = ' + num(0.05 * w, 3) + '–' + num(0.1 * w, 3) + ' mg = ' + num(etLo, 2) + '–' + num(etHi, 2) + ' mL of 1:10,000' }
       ],
-      notes: ['الجرعة من NRP الإصدار الثامن (2021): 0.01–0.03 mg/kg IV/داخل العظم و0.05–0.1 mg/kg عن طريق الأنبوبة — والأرقام دي ما اتغيرتش في الإصدار التاسع (أكتوبر 2025) ولا في تأكيد 2025 AHA/AAP، لكن جدول الإصدار التاسع نفسه مش مقروء هنا.', 'NRP: الأدرينالين بعد ضغطات صدرية كافية مع تهوية فعالة. الوريد/داخل العظم أفضل من الأنبوبة.', 'الأنبوبة بتتعمل مرة واحدة كحد أقصى حسب NRP، والتركيز Noزم يكون 1:10,000 مش 1:1,000.'],
+      notes: ['The dose is from NRP 8th edition (2021): 0.01–0.03 mg/kg IV/intraosseous and 0.05–0.1 mg/kg by tube. These numbers are unchanged in the 9th edition (October 2025) and in the 2025 AHA/AAP confirmation, but the 9th edition table itself has not been read here.', 'NRP: adrenaline after adequate chest compressions with effective ventilation. IV/intraosseous is better than the tube.', 'Per NRP the tube route is used at most once, and the concentration must be 1:10,000, not 1:1,000.'],
       refs: [R_NRP]
     };
   }
@@ -1878,9 +1878,9 @@ N.reg({
   run: function (v) {
     var ml = 10 * (+v.wt);
     return {
-      head: 'الحجم = ' + num(ml, 1) + ' mL وريدياً على 5–10 دقايق',
-      steps: [{ t: '١. الحساب', d: '10 mL/kg × ' + num(+v.wt) + ' kg = ' + num(ml, 1) + ' mL' }],
-      notes: ['NRP 8th ed: محلول ملح 0.9% أو دم O سالب لو متاح. بيتكرر حسب الاستجابة وبروتوكول الوحدة.', 'الإعطاء السريع في المبتسر بيرفع خطر نزيف المخ — 5–10 دقايق على الأقل.'],
+      head: 'Volume = ' + num(ml, 1) + ' mL IV over 5–10 minutes',
+      steps: [{ t: '1. Calculation', d: '10 mL/kg × ' + num(+v.wt) + ' kg = ' + num(ml, 1) + ' mL' }],
+      notes: ['NRP 8th ed: 0.9% saline, or O-negative blood if available. Repeated according to response and unit protocol.', 'Rapid administration in a preterm infant raises the risk of intraventricular haemorrhage; at least 5–10 minutes.'],
       refs: [R_NRP]
     };
   }
@@ -2352,7 +2352,7 @@ __mods["neo_electro"] = function(module, exports, require) {
 var N = require('./core.js');
 var num = N.num;
 
-var CREDD = "Children's Health Queensland. Children's Resuscitation Emergency Drug Dosage (CREDD), 2.5 kg edition — عمود الجرعة/kg: Potassium Chloride 0.3 mmol/kg over 1 hour، Sodium Bicarbonate 8.4% 1 mmol/kg مخفّف، Sodium Chloride 3% 3 mL/kg over 10 minutes.";
+var CREDD = "Children's Health Queensland. Children's Resuscitation Emergency Drug Dosage (CREDD), 2.5 kg edition — the per-kg dose column: Potassium Chloride 0.3 mmol/kg over 1 hour, Sodium Bicarbonate 8.4% 1 mmol/kg diluted, Sodium Chloride 3% 3 mL/kg over 10 minutes.";
 
 N.reg({
   id: 'neo_kcl', group: 'neo',
@@ -2363,14 +2363,14 @@ N.reg({
   run: function (v) {
     var w = +v.wt, mmol = 0.3 * w, ml = mmol / 0.1;
     return {
-      head: num(mmol, 2) + ' mmol = ' + num(ml, 1) + ' mL على ساعة',
+      head: num(mmol, 2) + ' mmol = ' + num(ml, 1) + ' mL over one hour',
       steps: [
-        { t: '١. الجرعة', d: '0.3 mmol/kg × ' + num(w) + ' kg = ' + num(mmol, 2) + ' mmol' },
-        { t: '٢. الحجم', d: num(mmol, 2) + ' ÷ 0.1 mmol/mL = ' + num(ml, 1) + ' mL من محلول جاهز 10 mmol في 100 mL (0.29% NaCl) — يعني ' + num(3 * w, 1) + ' mL/kg' },
-        { t: '٣. الإعطاء', d: 'تسريب على ساعة كاملة (0.3 mmol/kg/hour). ممنوع الدفع الوريدي السريع' },
-        { t: '٤. المتابعة', d: 'أعد قياس البوتاسيوم بعد الساعة، وحد أقصى عادة 0.5 mmol/kg في المرة' }
+        { t: '1. Dose', d: '0.3 mmol/kg × ' + num(w) + ' kg = ' + num(mmol, 2) + ' mmol' },
+        { t: '2. Volume', d: num(mmol, 2) + ' ÷ 0.1 mmol/mL = ' + num(ml, 1) + ' mL of the ready-made 10 mmol in 100 mL solution (0.29% NaCl), that is ' + num(3 * w, 1) + ' mL/kg' },
+        { t: '3. Administration', d: 'Infusion over a full hour (0.3 mmol/kg/hour). Rapid IV push is not allowed' },
+        { t: '4. Follow-up', d: 'Recheck potassium after the hour; the usual maximum is 0.5 mmol/kg at a time' }
       ],
-      notes: ['الجرعة دي (0.3 mmol/kg over 1 hour بتركيز 100 mmol/L) هي بروتوكول كتاب الإنعاش CREDD، إصدار 2019 — أعلى من حدود BNFc المعتادة: 0.2 mmol/kg/hour كحد أقصى للسرعة، وتركيز طرفي عادةً مش أكتر من 40 mmol/L. لو وحدتك بتلتزم بحدود BNFc، السرعة والتركيز دول أقل — راجع البروتوكول.', 'ممنوع من غير تخفيف وممنوع push — بيسبب سكتة قلبية.', 'الأفضل عن طريق مضخة، وراقب ECG لو البوتاسيوم أقل من 2.5 أو في تغيّرات.', 'لو الطفل بلا بول كافي، راجع الطبيب قبل الإعطاء.'],
+      notes: ['This dose (0.3 mmol/kg over 1 hour at 100 mmol/L) is the CREDD resuscitation book protocol, 2019 edition, and it is higher than the usual BNFc limits: 0.2 mmol/kg/hour maximum rate, and a peripheral concentration usually no more than 40 mmol/L. If your unit follows BNFc limits, this rate and concentration are too high; check the protocol.', 'Never undiluted and never by push; it causes cardiac arrest.', 'A pump is preferred, and monitor the ECG if potassium is below 2.5 or there are changes.', 'If the infant has no adequate urine output, check with the doctor before giving it.'],
       refs: [CREDD]
     };
   }
@@ -2385,14 +2385,14 @@ N.reg({
   run: function (v) {
     var w = +v.wt, mmol = 1 * w, ml84 = mmol, mlTot = ml84 * 2;
     return {
-      head: num(mmol, 2) + ' mmol = ' + num(ml84, 1) + ' mL من 8.4% تُخفف لـ' + num(mlTot, 1) + ' mL',
+      head: num(mmol, 2) + ' mmol = ' + num(ml84, 1) + ' mL of 8.4% diluted to ' + num(mlTot, 1) + ' mL',
       steps: [
-        { t: '١. الجرعة', d: '1 mmol/kg × ' + num(w) + ' kg = ' + num(mmol, 2) + ' mmol' },
-        { t: '٢. الحجم من 8.4%', d: '1 mmol/mL → ' + num(ml84, 1) + ' mL' },
-        { t: '٣. التخفيف', d: 'أضف حجم مساوي من ماء معقم للحقن أو دكستروز 5%: ' + num(ml84, 1) + ' + ' + num(ml84, 1) + ' = ' + num(mlTot, 1) + ' mL بتركيز 0.5 mmol/mL' },
-        { t: '٤. الإعطاء', d: 'وريدي على 5 دقايق في وريد كبير. ممنوع الخلط مع أي دواء تاني في نفس الخط — وبالأخص الكالسيوم (بيترسب)' }
+        { t: '1. Dose', d: '1 mmol/kg × ' + num(w) + ' kg = ' + num(mmol, 2) + ' mmol' },
+        { t: '2. Volume of 8.4%', d: '1 mmol/mL → ' + num(ml84, 1) + ' mL' },
+        { t: '3. Dilution', d: 'Add an equal volume of sterile water for injection or 5% dextrose: ' + num(ml84, 1) + ' + ' + num(ml84, 1) + ' = ' + num(mlTot, 1) + ' mL at 0.5 mmol/mL' },
+        { t: '4. Administration', d: 'IV over 5 minutes into a large vein. Never mix with another drug in the same line, especially calcium (it precipitates)' }
       ],
-      notes: ['مش من أول خط في الإنعاش — التهوية والدورة الدموية الأول. الاستخدام عادة لو في acidosis شديد مؤكد بالغازات.', 'في حديثي الولادة الجرعة أقل من الأطفال الأكبر (0.5–1 mmol/kg) — راجع بروتوكول الوحدة.', 'بيزوّد كربون الدم؛ لو الطفل بينفع يتنفس يخرج بسرعة — راقب الغازات بعد الجرعة.'],
+      notes: ['Not first-line in resuscitation; ventilation and circulation come first. It is usually used for severe acidosis confirmed on a blood gas.', 'In neonates the dose is lower than in older children (0.5–1 mmol/kg); check the unit protocol.', 'It adds carbon dioxide; if the infant can breathe it comes off quickly, so check the gas after the dose.'],
       refs: [CREDD]
     };
   }
@@ -2407,14 +2407,14 @@ N.reg({
   run: function (v) {
     var w = +v.wt, ml = 3 * w, mmol = 0.5 * ml;
     return {
-      head: num(ml, 1) + ' mL على 10 دقايق (' + num(mmol, 2) + ' mmol صوديوم)',
+      head: num(ml, 1) + ' mL over 10 minutes (' + num(mmol, 2) + ' mmol sodium)',
       steps: [
-        { t: '١. الحجم', d: '3 mL/kg × ' + num(w) + ' kg = ' + num(ml, 1) + ' mL من محلول 3%' },
-        { t: '٢. الصوديوم', d: num(ml, 1) + ' mL × 0.5 mmol/mL = ' + num(mmol, 2) + ' mmol' },
-        { t: '٣. الإعطاء', d: 'تسريب على 10 دقايق عن طريق وريد مركزي أو وريد كبير — مش وريد طرفي صغير' },
-        { t: '٤. الاستخدام', d: 'ارتفاع ضغط الدماغي (raised ICP) أو تشنجات نقص الصوديوم الحادة' }
+        { t: '1. Volume', d: '3 mL/kg × ' + num(w) + ' kg = ' + num(ml, 1) + ' mL of 3% solution' },
+        { t: '2. Sodium', d: num(ml, 1) + ' mL × 0.5 mmol/mL = ' + num(mmol, 2) + ' mmol' },
+        { t: '3. Administration', d: 'Infusion over 10 minutes through a central or large vein, not a small peripheral line' },
+        { t: '4. Use', d: 'Raised intracranial pressure or seizures from acute hyponatraemia' }
       ],
-      notes: ['ممنوع في حالة الجفاف أو زيادة الصوديوم. ممنوع الوصول لصوديوم 145+ بسرعة — خطر osmotic demyelination لو التصحيح سريع.', 'محتاج مراقبة صوديوم قبل وبعد الجرعة، والأفضل مع طبيب/NNP.', 'لو الهدف تصحيح نقص الصوديوم المزمن، المعدل المطلوب أقل بكثير من جرعة التشنجات دي.'],
+      notes: ['Not in dehydration or hypernatraemia. Do not reach a sodium of 145+ quickly; rapid correction risks osmotic demyelination.', 'Sodium must be checked before and after the dose, ideally with a doctor/NNP.', 'If the aim is correcting chronic hyponatraemia, the needed rate is much lower than this seizure dose.'],
       refs: [CREDD]
     };
   }
