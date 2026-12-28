@@ -32,18 +32,18 @@ function num(x, d) {
 function round(x, d) { var f = Math.pow(10, d === undefined ? 2 : d); return Math.round(x * f) / f; }
 function dg(a, b) { return a + '–' + b; }
 
-var DISCLAIMER = 'دي حاسبة مساعدة — راجع الناتج على بروتوكول وحدتك قبل ما تعتمد عليه.';
+var DISCLAIMER = 'Calculation aid — check this result against your unit protocol before you act on it.';
 
 var GROUPS = [
-  { id: 'neo',    title: 'حديثو الولادة (Neonatal)',         emoji: '🍼' },
-  { id: 'abg',    title: 'غازات الدم (ABG)',                emoji: '🫁' },
-  { id: 'crit',   title: 'رعاية حرجة (Critical care)',        emoji: '🚨' },
-  { id: 'fluids', title: 'سوائل وخطوط (Fluids & lines)',     emoji: '💧' },
-  { id: 'doses',  title: 'جرعات (Doses)',                    emoji: '💊' },
-  { id: 'lab',    title: 'معمل وجسم (Lab & body)',           emoji: '🧪' },
-  { id: 'tubes',  title: 'أنابيب (Tubes)',                   emoji: '🩺' },
-  { id: 'scores', title: 'مقاييس (Scores)',                  emoji: '📊' },
-  { id: 'emerg',  title: 'طوارئ (Emergency)',                emoji: '🚑' }
+  { id: 'neo',    title: 'Neonatal',        emoji: '🍼' },
+  { id: 'abg',    title: 'Blood gases (ABG)', emoji: '🫁' },
+  { id: 'crit',   title: 'Critical care',    emoji: '🚨' },
+  { id: 'fluids', title: 'Fluids & lines',   emoji: '💧' },
+  { id: 'doses',  title: 'Doses',            emoji: '💊' },
+  { id: 'lab',    title: 'Lab & body',       emoji: '🧪' },
+  { id: 'tubes',  title: 'Tubes',            emoji: '🩺' },
+  { id: 'scores', title: 'Scores',           emoji: '📊' },
+  { id: 'emerg',  title: 'Emergency',        emoji: '🚑' }
 ];
 
 module.exports = {
@@ -54,7 +54,9 @@ module.exports = {
 
 };
 __mods["render"] = function(module, exports, require) {
-/* Turns a calculator result into the text the bot (and the demo page) shows. */
+/* Turns a calculator result into the text the bot (and the demo page) shows.
+   Two shapes: the short result the user sees first (formula + answer), and the details
+   behind the Details button (conditions, warnings, notes, sources, disclaimer). */
 'use strict';
 var N = require('./core.js');
 
@@ -62,24 +64,45 @@ function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-module.exports = function render(out, opts) {
+function make(out, opts) {
   opts = opts || {};
   var html = opts.html !== false;
   var e = html ? esc : function (s) { return String(s); };
   var b = function (s) { return html ? '<b>' + e(s) + '</b>' : s; };
   var i = function (s) { return html ? '<i>' + e(s) + '</i>' : s; };
-  var t = '';
-  if (out.warn) t += '⚠️ ' + e(out.warn) + '\n\n';
-  t += b(out.head) + '\n';
-  if (out.verdict) t += e(out.verdict) + '\n';
-  (out.steps || []).forEach(function (s) { t += '\n' + b(s.t) + '\n' + e(s.d); });
-  (out.notes || []).forEach(function (n) { t += '\n\n💡 ' + e(n); });
+  return { e: e, b: b, i: i };
+}
+
+/* The result itself: the substituted formula, then the answer. Nothing else. */
+function renderMain(out, opts) {
+  var h = make(out, opts), t = '';
+  t += h.b(out.head) + '\n';
+  (out.steps || []).forEach(function (s) { t += '\n' + h.b(s.t) + '\n' + h.e(s.d); });
+  return t.replace(/\s+$/, '');
+}
+
+/* Everything behind the Details button. */
+function renderDetails(out, opts) {
+  var h = make(out, opts), t = '';
+  if (out.warn) t += '⚠️ ' + h.e(out.warn) + '\n\n';
+  if (out.verdict) t += h.e(out.verdict) + '\n\n';
+  (out.notes || []).forEach(function (n) { t += '💡 ' + h.e(n) + '\n\n'; });
   if (out.refs && out.refs.length) {
-    t += '\n\n📚 ' + b('المصادر') + '\n' + out.refs.map(function (r) { return '• ' + e(r); }).join('\n');
+    t += '📚 ' + h.b('Sources') + '\n' + out.refs.map(function (r) { return '• ' + h.e(r); }).join('\n') + '\n\n';
   }
-  t += '\n\n' + i(N.DISCLAIMER);
-  return t;
-};
+  t += h.i(N.DISCLAIMER);
+  return t.replace(/\s+$/, '');
+}
+
+/* Whole thing in one message, for the demo page and anything that wants it all at once. */
+function renderAll(out, opts) {
+  return renderMain(out, opts) + '\n\n' + renderDetails(out, opts);
+}
+
+module.exports = renderAll;
+module.exports.main = renderMain;
+module.exports.details = renderDetails;
+module.exports.all = renderAll;
 
 };
 __mods["abg"] = function(module, exports, require) {
@@ -2532,7 +2555,7 @@ function chunks(text, size) {
   return parts;
 }
 
-var MENU_TEXT = '🧮 <b>حاسبات التمريض</b>\n\nكل حاسبة بتوريك المعادلة بالأرقام والمصدر اللي جت منه.\nاختار قسم:';
+var MENU_TEXT = '🧮 <b>Nursing calculators</b>\n\nEvery calculator shows the formula with your numbers in it, and the source it comes from.\nPick a section:';
 
 module.exports = function createBot(o) {
   var sendRaw = o.send;                 // async (chatId, text, keyboard)
@@ -2570,40 +2593,40 @@ module.exports = function createBot(o) {
       if (row.length === 2) { kb.push(row); row = []; }
     });
     if (row.length) kb.push(row);
-    kb.push([{ text: '📚 كل المصادر', callback_data: 'src' }]);
+    kb.push([{ text: '📚 All sources', callback_data: 'src' }]);
     return kb;
   }
 
   function groupKeyboard(gid) {
     var kb = N.CALCS.filter(function (c) { return c.group === gid; })
       .map(function (c) { return [{ text: c.title, callback_data: 'c:' + c.id }]; });
-    kb.push([{ text: '⬅️ المنيو', callback_data: 'menu' }]);
+    kb.push([{ text: '⬅️ Menu', callback_data: 'menu' }]);
     return kb;
   }
 
   function calcKeyboard(id) {
-    return [[{ text: '🔁 احسب تاني', callback_data: 'c:' + id }], [{ text: '⬅️ المنيو', callback_data: 'menu' }]];
+    return [[{ text: '🔁 Calculate again', callback_data: 'c:' + id }], [{ text: '⬅️ Menu', callback_data: 'menu' }]];
   }
 
   function askField(c, i) {
     var f = c.fields[i];
     if (!f) return '';
-    var head = 'اكتب <b>' + esc(f.label) + '</b>' + (f.unit ? ' (' + esc(f.unit) + ')' : '');
+    var head = 'Enter <b>' + esc(f.label) + '</b>' + (f.unit ? ' (' + esc(f.unit) + ')' : '');
     if (f.type === 'choice') {
       var lines = f.choices.map(function (ch, k) { return (k + 1) + ') ' + ch; }).join('\n');
-      return head + '\n' + lines + '\n\nابعت رقم الاختيار.';
+      return head + '\n' + lines + '\n\nSend the option number.';
     }
-    var hint = 'المدى المقبول: ' + f.min + '–' + f.max;
-    if (f.req === false) hint += '\nمش موجود؟ اكتب /skip';
+    var hint = 'Accepted range: ' + f.min + '–' + f.max;
+    if (f.req === false) hint += '\nNot available? Send /skip';
     return head + '\n' + hint;
   }
 
   async function startCalc(chatId, id) {
     var c = N.byId(id);
-    if (!c) return send(chatId, 'الحاسبة دي مش موجودة.', menuKeyboard());
+    if (!c) return send(chatId, 'That calculator does not exist.', menuKeyboard());
     await store.set(key(chatId), JSON.stringify({ calcId: id, idx: 0, vals: {} }), ttl);
     return send(chatId, '<b>' + esc(c.title) + '</b>\n' + esc(c.sub || '') + '\n\n' + askField(c, 0), [
-      [{ text: '❌ إلغاء', callback_data: 'menu' }]
+      [{ text: '❌ Cancel', callback_data: 'menu' }]
     ]);
   }
 
@@ -2611,7 +2634,7 @@ module.exports = function createBot(o) {
     var c = N.byId(sess.calcId);
     if (sess.idx >= c.fields.length) return finish(chatId, sess);
     await store.set(key(chatId), JSON.stringify(sess), ttl);
-    return send(chatId, askField(c, sess.idx), [[{ text: '❌ إلغاء', callback_data: 'menu' }]]);
+    return send(chatId, askField(c, sess.idx), [[{ text: '❌ Cancel', callback_data: 'menu' }]]);
   }
 
   async function finish(chatId, sess) {
@@ -2621,14 +2644,37 @@ module.exports = function createBot(o) {
     catch (e) {
       console.error('run ' + c.id + ': ' + (e && e.message));
       await store.del(key(chatId));
-      return send(chatId, 'حصلت مشكلة في الحساب، جرّب تاني.', menuKeyboard());
+      return send(chatId, 'Something went wrong in the calculation. Try again.', menuKeyboard());
     }
     await store.del(key(chatId));
-    return send(chatId, render(out), calcKeyboard(c.id));
+    /* The result message carries the formula and the answer only. Everything else lives behind
+       the Details button, which carries a short tag pointing at this calculator and these inputs. */
+    var tag = String(Date.now()).slice(-6) + String(Math.floor(Math.random() * 90) + 10);
+    await store.set('d:' + chatId + ':' + tag, JSON.stringify({ calcId: c.id, vals: sess.vals }), ttl);
+    return send(chatId, render.main(out), [[
+      { text: '⬅️ Menu', callback_data: 'menu' },
+      { text: '📋 Details', callback_data: 'd:' + tag }
+    ]]);
+  }
+
+  async function showDetails(chatId, tag) {
+    var raw = await store.get('d:' + chatId + ':' + tag);
+    if (!raw) return send(chatId, 'Those details have expired. Run the calculation again.', menuKeyboard());
+    var sess;
+    try { sess = JSON.parse(raw); } catch (e) { sess = null; }
+    var c = sess && N.byId(sess.calcId);
+    if (!c) return send(chatId, 'That calculator does not exist.', menuKeyboard());
+    var out;
+    try { out = c.run(sess.vals); }
+    catch (e) { return send(chatId, 'Something went wrong in the calculation. Try again.', menuKeyboard()); }
+    return send(chatId, render.details(out), [[
+      { text: '⬅️ Menu', callback_data: 'menu' },
+      { text: '🔁 Calculate again', callback_data: 'c:' + c.id }
+    ]]);
   }
 
   function sourcesText() {
-    var seen = {}, lines = ['📚 <b>مصادر كل الحاسبات</b>'];
+    var seen = {}, lines = ['📚 <b>Sources for every calculator</b>'];
     N.CALCS.forEach(function (c) {
       lines.push('\n<b>' + esc(c.title) + '</b>');
       (c.refs || []).forEach(function (r) {
@@ -2637,7 +2683,7 @@ module.exports = function createBot(o) {
         lines.push('• ' + esc(r));
       });
     });
-    lines.push('\n\nكل حاسبة بتعرض مصادرها مع الناتج كمان.');
+    lines.push('\n\nEach calculator also shows its sources with the result.');
     return lines.join('\n');
   }
 
@@ -2645,19 +2691,19 @@ module.exports = function createBot(o) {
     var t = String(text || '').trim();
 
     if (!allowed.length) {
-      return send(chatId, 'البوت لسه مش متظبّط. الـchat id بتاعك: <code>' + esc(fromId) + '</code>');
+      return send(chatId, 'This bot is not configured yet. Your chat id: <code>' + esc(fromId) + '</code>');
     }
     if (!isAllowedChat(chatId, fromId)) {
-      return send(chatId, 'البوت ده خاص بصاحبه بس.');
+      return send(chatId, 'This bot is private to its owner.');
     }
     if (t === '/start' || t === '/menu' || t === '/help' || t === 'رجوع') {
       await store.del(key(chatId));
       return send(chatId, MENU_TEXT, menuKeyboard());
     }
-    if (t === '/sources' || t === '/مصادر') return send(chatId, sourcesText(), [[{ text: '⬅️ المنيو', callback_data: 'menu' }]]);
+    if (t === '/sources' || t === '/مصادر') return send(chatId, sourcesText(), [[{ text: '⬅️ Menu', callback_data: 'menu' }]]);
     if (t === '/cancel' || t === '/الغاء' || t === 'الغاء') {
       await store.del(key(chatId));
-      return send(chatId, 'اتلغى. اختار من المنيو:', menuKeyboard());
+      return send(chatId, 'Cancelled. Pick from the menu:', menuKeyboard());
     }
 
     var raw = await store.get(key(chatId));
@@ -2671,7 +2717,7 @@ module.exports = function createBot(o) {
     if (f.type === 'choice') {
       var k = parseNum(t);
       if (isNaN(k) || k < 1 || k > f.choices.length) {
-        return send(chatId, 'اختار رقم من 1 لـ' + f.choices.length + '.\n\n' + askField(c, sess.idx));
+        return send(chatId, 'Pick a number from 1 to ' + f.choices.length + '.\n\n' + askField(c, sess.idx));
       }
       sess.vals[f.key] = f.choices[Math.round(k) - 1];
       sess.idx++;
@@ -2684,9 +2730,9 @@ module.exports = function createBot(o) {
     }
 
     var v = parseNum(t);
-    if (isNaN(v)) return send(chatId, 'محتاج رقم. ' + askField(c, sess.idx));
+    if (isNaN(v)) return send(chatId, 'I need a number. ' + askField(c, sess.idx));
     if (v < f.min || v > f.max) {
-      return send(chatId, 'الرقم ' + N.num(v) + ' بره المدى المتوقع (' + f.min + '–' + f.max + '). راجع القيمة وابعت تاني.\n\n' + askField(c, sess.idx));
+      return send(chatId, 'That value (' + N.num(v) + ') is outside the expected range (' + f.min + '–' + f.max + '). Check it and send again.\n\n' + askField(c, sess.idx));
     }
     sess.vals[f.key] = v;
     sess.idx++;
@@ -2699,12 +2745,2860 @@ module.exports = function createBot(o) {
     var qChat = (q.message && q.message.chat && q.message.chat.id) || (q.from && q.from.id);
     if (allowed.length && !isAllowedChat(qChat, q.from && q.from.id)) return;
     if (data === 'menu') { await store.del(key(chatId)); return send(chatId, MENU_TEXT, menuKeyboard()); }
-    if (data === 'src') return send(chatId, sourcesText(), [[{ text: '⬅️ المنيو', callback_data: 'menu' }]]);
+    if (data === 'src') return send(chatId, sourcesText(), [[{ text: '⬅️ Menu', callback_data: 'menu' }]]);
     if (data.indexOf('g:') === 0) {
       var gid = data.slice(2);
       var g = N.GROUPS.filter(function (x) { return x.id === gid; })[0];
-      return send(chatId, (g ? g.emoji + ' <b>' + esc(g.title) + '</b>' : 'قسم'), groupKeyboard(gid));
+      return send(chatId, (g ? g.emoji + ' <b>' + esc(g.title) + '</b>' : 'Section'), groupKeyboard(gid));
     }
+    if (data.indexOf('d:') === 0) return showDetails(chatId, data.slice(2));
+    if (data.indexOf('c:') === 0) return startCalc(chatId, data.slice(2));
+  }
+
+  async function handleUpdate(u) {
+    if (u.message && typeof u.message.text === 'string') {
+      return handleText(u.message.chat.id, u.message.text, u.message.from.id);
+    }
+    if (u.callback_query) return handleCallback(u.callback_query);
+  }
+
+  return { handleUpdate: handleUpdate, menuText: MENU_TEXT, sourcesText: sourcesText, allowedIds: allowed };
+};
+
+};
+/* Node host: long polling (Render / any VPS). Render needs the bound port. */
+'use strict';
+var http = require('http');
+var N = req('engine');
+var createBot = req('bot');
+
+var TOKEN = process.env.BOT_TOKEN || '';
+var OWNER_ID = process.env.OWNER_ID || '';
+var ALLOWED_IDS = process.env.ALLOWED_IDS || '';
+var PORT = process.env.PORT || 8080;
+var API = 'https://api.telegram.org/bot' + TOKEN + '/';
+
+function api(method, payload) {
+  return fetch(API + method, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload || {})
+  }).then(function (r) { return r.json(); }).catch(function (e) {
+    console.error('api ' + method + ': ' + e.message);
+    return { ok: false };
+  });
+}
+
+var mem = new Map();
+var store = {
+  get: async function (k) { return mem.get(k) || null; },
+  set: async function (k, v) { mem.set(k, v); },
+  del: async function (k) { mem.delete(k); }
+};
+
+var bot = createBot({
+  ownerId: OWNER_ID,
+  allowedIds: ALLOWED_IDS,
+  store: store,
+  send: async function (chatId, text, keyboard) {
+    await api('sendMessage', {
+      chat_id: chatId,
+      text: text,
+      parse_mode: 'HTML',
+      disable_web_page_preview: true,
+      reply_markup: keyboard ? { inline_keyboard: keyboard } : undefined
+    });
+  }
+});
+
+var offset = 0;
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+async function poll() {
+  if (!TOKEN) { console.error('no BOT_TOKEN'); return; }
+  for (;;) {
+    var res = await api('getUpdates', { offset: offset, timeout: 50, allowed_updates: ['message', 'callback_query'] });
+    if (!res || !res.ok) {
+      if (res && res.description && /409/.test(res.description)) console.error('409: another instance is polling this token');
+      await sleep(3000);
+      continue;
+    }
+    var list = res.result || [];
+    for (var i = 0; i < list.length; i++) {
+      var u = list[i];
+      offset = Math.max(offset, u.update_id + 1);
+      if (u.callback_query) api('answerCallbackQuery', { callback_query_id: u.callback_query.id });
+      try { await bot.handleUpdate(u); }
+      catch (e) { console.error('handle: ' + (e && e.message)); }
+    }
+  }
+}
+
+function body(req) {
+  return new Promise(function (resolve) {
+    var d = '';
+    req.on('data', function (c) { d += c; });
+    req.on('end', function () { resolve(d); });
+  });
+}
+
+var seen = new Set();
+
+http.createServer(async function (req, res) {
+  var url = new URL(req.url, 'http://localhost');
+/* ncalc bot — single file build, generated by build-node.js */
+"use strict";
+const __mods = {};
+const __cache = {};
+function req(p) {
+  const k = String(p).replace(/^\.\//, "").replace(/^src\//, "").replace(/\.js$/, "");
+  if (k === "engine") { ["abg","fluids","doses","lab","tubes","scores","scores2","emerg","neo_tpn","neo_gluc","neo_resp","neo_inotrope","neo_drugs","neo_drugs2","neo_alert","neo_electro","neo_vanc","neo_gluc2"].forEach(function(x){ req(x); }); return req("core"); }
+  if (__cache[k]) return __cache[k].exports;
+  const m = { exports: {} };
+  __cache[k] = m;
+  __mods[k](m, m.exports, req);
+  return m.exports;
+}
+__mods["core"] = function(module, exports, require) {
+/* ncalc core: helpers, registry, shared text. Plain CommonJS; bundle.js makes the browser copy. */
+'use strict';
+
+var CALCS = [];
+function reg(c) { CALCS.push(c); return c; }
+function byId(id) {
+  for (var i = 0; i < CALCS.length; i++) if (CALCS[i].id === id) return CALCS[i];
+  return null;
+}
+
+function num(x, d) {
+  if (x === null || x === undefined || x === '' || isNaN(Number(x))) return '—';
+  var s = Number(x).toFixed(d === undefined ? 2 : d);
+  if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
+  return s;
+}
+function round(x, d) { var f = Math.pow(10, d === undefined ? 2 : d); return Math.round(x * f) / f; }
+function dg(a, b) { return a + '–' + b; }
+
+var DISCLAIMER = 'Calculation aid — check this result against your unit protocol before you act on it.';
+
+var GROUPS = [
+  { id: 'neo',    title: 'Neonatal',        emoji: '🍼' },
+  { id: 'abg',    title: 'Blood gases (ABG)', emoji: '🫁' },
+  { id: 'crit',   title: 'Critical care',    emoji: '🚨' },
+  { id: 'fluids', title: 'Fluids & lines',   emoji: '💧' },
+  { id: 'doses',  title: 'Doses',            emoji: '💊' },
+  { id: 'lab',    title: 'Lab & body',       emoji: '🧪' },
+  { id: 'tubes',  title: 'Tubes',            emoji: '🩺' },
+  { id: 'scores', title: 'Scores',           emoji: '📊' },
+  { id: 'emerg',  title: 'Emergency',        emoji: '🚑' }
+];
+
+module.exports = {
+  CALCS: CALCS, reg: reg, byId: byId, GROUPS: GROUPS,
+  num: num, round: round, dg: dg, DISCLAIMER: DISCLAIMER,
+  VERSION: '1.0'
+};
+
+};
+__mods["render"] = function(module, exports, require) {
+/* Turns a calculator result into the text the bot (and the demo page) shows.
+   Two shapes: the short result the user sees first (formula + answer), and the details
+   behind the Details button (conditions, warnings, notes, sources, disclaimer). */
+'use strict';
+var N = require('./core.js');
+
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function make(out, opts) {
+  opts = opts || {};
+  var html = opts.html !== false;
+  var e = html ? esc : function (s) { return String(s); };
+  var b = function (s) { return html ? '<b>' + e(s) + '</b>' : s; };
+  var i = function (s) { return html ? '<i>' + e(s) + '</i>' : s; };
+  return { e: e, b: b, i: i };
+}
+
+/* The result itself: the substituted formula, then the answer. Nothing else. */
+function renderMain(out, opts) {
+  var h = make(out, opts), t = '';
+  t += h.b(out.head) + '\n';
+  (out.steps || []).forEach(function (s) { t += '\n' + h.b(s.t) + '\n' + h.e(s.d); });
+  return t.replace(/\s+$/, '');
+}
+
+/* Everything behind the Details button. */
+function renderDetails(out, opts) {
+  var h = make(out, opts), t = '';
+  if (out.warn) t += '⚠️ ' + h.e(out.warn) + '\n\n';
+  if (out.verdict) t += h.e(out.verdict) + '\n\n';
+  (out.notes || []).forEach(function (n) { t += '💡 ' + h.e(n) + '\n\n'; });
+  if (out.refs && out.refs.length) {
+    t += '📚 ' + h.b('Sources') + '\n' + out.refs.map(function (r) { return '• ' + h.e(r); }).join('\n') + '\n\n';
+  }
+  t += h.i(N.DISCLAIMER);
+  return t.replace(/\s+$/, '');
+}
+
+/* Whole thing in one message, for the demo page and anything that wants it all at once. */
+function renderAll(out, opts) {
+  return renderMain(out, opts) + '\n\n' + renderDetails(out, opts);
+}
+
+module.exports = renderAll;
+module.exports.main = renderMain;
+module.exports.details = renderDetails;
+module.exports.all = renderAll;
+
+};
+__mods["abg"] = function(module, exports, require) {
+/* ABG interpreter — the centrepiece calculator. */
+'use strict';
+var N = require('./core.js');
+var num = N.num, round = N.round, dg = N.dg;
+
+  var REFS = [
+    'Rose BD, Post TW. Clinical Physiology of Acid–Base and Electrolyte Disorders, 5th ed. McGraw-Hill, 2001 — خطوات التفسير وقيم التعويض.',
+    'Winters RW, Engel K, Dell RB. Acid–Base Physiology in Medicine. Cleveland: 1967 — معادلة Winters: PaCO2 المتوقع = 1.5 × HCO3 + 8 (±2).',
+    'Figge J, Jabor A, Kazda A, Fencl V. Anion gap and hypoalbuminemia. Crit Care Med. 1998;26(11):1807–1810 — تصحيح الـAnion gap للألبومين.',
+    'Wrenn K. The delta (Δ) gap: an approach to mixed acid–base disorders. Ann Emerg Med. 1990;19(11):1310–1313 — الـDelta ratio.',
+    'Ranieri VM, Rubenfeld GD, et al. ARDS Definition Task Force. Acute respiratory distress syndrome: the Berlin Definition. JAMA. 2012;307(23):2526–2533 — شرائح P/F ratio.',
+    'West JB. Respiratory Physiology: The Essentials, 10th ed. — معادلة Alveolar gas و A-a gradient.'
+  ];
+
+  N.reg({
+    id: 'abg',
+    group: 'abg',
+    title: 'تفسير غازات الدم (ABG)',
+    sub: 'اضطراب أولي + تعويض + Anion gap + Delta ratio + أكسجة',
+    refs: REFS,
+    fields: [
+      { key: 'ph',      label: 'pH',                     unit: '',       type: 'num', min: 6.5, max: 8.0,  req: true },
+      { key: 'paco2',   label: 'PaCO2',                  unit: 'mmHg',   type: 'num', min: 5,   max: 150,  req: true },
+      { key: 'hco3',    label: 'HCO3',                   unit: 'mEq/L',  type: 'num', min: 1,   max: 60,   req: true },
+      { key: 'pao2',    label: 'PaO2',                   unit: 'mmHg',   type: 'num', min: 10,  max: 600,  req: false },
+      { key: 'fio2',    label: 'FiO2',                   unit: '%',      type: 'num', min: 21,  max: 100,  req: false },
+      { key: 'sao2',    label: 'SaO2',                   unit: '%',      type: 'num', min: 30,  max: 100,  req: false },
+      { key: 'na',      label: 'Na',                     unit: 'mEq/L',  type: 'num', min: 90,  max: 190,  req: false },
+      { key: 'cl',      label: 'Cl',                     unit: 'mEq/L',  type: 'num', min: 50,  max: 150,  req: false },
+      { key: 'albumin', label: 'Albumin',                unit: 'g/dL',   type: 'num', min: 0.5, max: 7,    req: false }
+    ],
+    run: run
+  });
+
+  function run(v) {
+    var pH = +v.ph, co2 = +v.paco2, hco3 = +v.hco3;
+    var steps = [], notes = [], warn = null;
+
+    // ---- 0. internal consistency (Henderson–Hasselbalch) ----
+    var pHcalc = 6.1 + Math.log10(hco3 / (0.0307 * co2));
+    if (Math.abs(pHcalc - pH) > 0.06) {
+      warn = 'الأرقام مش متناسقة: من HCO3 و PaCO2، الـpH المفروض يطلع ' + num(pHcalc, 2) +
+             ' مش ' + num(pH, 2) + '. راجع الأرقام أو خد غازات تانية.';
+    }
+    steps.push({ t: '١. الـpH', d: 'pH = ' + num(pH, 2) + ' → ' +
+      (pH < 7.35 ? 'acidemia (أقل من 7.35)' : pH > 7.45 ? 'alkalemia (أعلى من 7.45)' : 'في المدى الطبيعي (7.35–7.45)') });
+
+    // ---- 1. the two systems ----
+    var co2State = co2 > 45 ? 'high' : co2 < 35 ? 'low' : 'normal';
+    var hco3State = hco3 < 22 ? 'low' : hco3 > 26 ? 'high' : 'normal';
+    steps.push({ t: '٢. PaCO2', d: 'PaCO2 = ' + num(co2, 1) + ' mmHg (طبيعي 35–45) → ' +
+      (co2State === 'high' ? 'مرتفع = respiratory acidosis' : co2State === 'low' ? 'منخفض = respiratory alkalosis' : 'طبيعي') });
+    steps.push({ t: '٣. HCO3', d: 'HCO3 = ' + num(hco3, 1) + ' mEq/L (طبيعي 22–26) → ' +
+      (hco3State === 'low' ? 'منخفض = metabolic acidosis' : hco3State === 'high' ? 'مرتفع = metabolic alkalosis' : 'طبيعي') });
+
+    // ---- 2. primary disorder ----
+    var prim = [];
+    if (co2State === 'high') prim.push('resp_acid');
+    if (co2State === 'low') prim.push('resp_alk');
+    if (hco3State === 'low') prim.push('met_acid');
+    if (hco3State === 'high') prim.push('met_alk');
+    var acidemia = pH < 7.35, alkalemia = pH > 7.45;
+    var head, kind;
+
+    function has(x) { return prim.indexOf(x) >= 0; }
+
+    // The primary disorder is the side the pH points to; the other side is compensation.
+    if (acidemia) {
+      if (has('resp_acid') && has('met_acid')) { kind = 'mixed'; head = 'Acidosis مزدوجة: respiratory + metabolic acidosis'; }
+      else if (has('met_acid')) { kind = 'met_acid'; head = 'Metabolic acidosis'; }
+      else if (has('resp_acid')) { kind = 'resp_acid'; head = 'Respiratory acidosis'; }
+      else { kind = 'odd'; head = 'Acidemia من غير سبب تنفسي أو أيضي واضح — راجع الأرقام'; }
+    } else if (alkalemia) {
+      if (has('resp_alk') && has('met_alk')) { kind = 'mixed'; head = 'Alkalosis مزدوجة: respiratory + metabolic alkalosis'; }
+      else if (has('met_alk')) { kind = 'met_alk'; head = 'Metabolic alkalosis'; }
+      else if (has('resp_alk')) { kind = 'resp_alk'; head = 'Respiratory alkalosis'; }
+      else { kind = 'odd'; head = 'Alkalemia من غير سبب تنفسي أو أيضي واضح — راجع الأرقام'; }
+    } else if (has('resp_acid') && has('met_alk')) {
+      kind = 'resp_acid'; head = 'Respiratory acidosis مع metabolic compensation (مزمن) — أو mixed مع metabolic alkalosis';
+    } else if (has('resp_alk') && has('met_acid')) {
+      kind = 'resp_alk'; head = 'Respiratory alkalosis مع metabolic compensation (مزمن) — أو mixed مع metabolic acidosis';
+    } else if (has('met_acid')) {
+      kind = 'met_acid'; head = 'Metabolic acidosis مع تعويض تنفسي كامل (fully compensated)';
+    } else if (has('met_alk')) {
+      kind = 'met_alk'; head = 'Metabolic alkalosis مع تعويض تنفسي كامل (fully compensated)';
+    } else if (has('resp_acid')) {
+      kind = 'resp_acid'; head = 'Respiratory acidosis مع تعويض أيضي كامل (مزمن)';
+    } else if (has('resp_alk')) {
+      kind = 'resp_alk'; head = 'Respiratory alkalosis مع تعويض أيضي كامل (مزمن)';
+    } else {
+      kind = 'normal'; head = 'غازات الدم طبيعية (normal ABG)';
+    }
+    steps.push({ t: '٤. الاضطراب الأولي', d: head });
+
+    // ---- 3. compensation ----
+    var comp = null;
+    if (kind === 'met_acid') {
+      var expCo2 = 1.5 * hco3 + 8;
+      comp = band(expCo2, 2, co2, 'PaCO2', 'mmHg', 'أقل', 'أعلى');
+      steps.push({ t: '٥. التعويض التنفسي (Winters)',
+        d: 'PaCO2 المتوقع = 1.5 × ' + num(hco3, 1) + ' + 8 = ' + num(expCo2, 1) + ' ± 2 → ' + dg(num(expCo2 - 2, 1), num(expCo2 + 2, 1)) +
+           ' mmHg. المقاس = ' + num(co2, 1) + ' → ' + comp.text });
+    } else if (kind === 'met_alk') {
+      var expCo2b = 0.7 * hco3 + 21;
+      comp = band(expCo2b, 2, co2, 'PaCO2', 'mmHg', 'أقل', 'أعلى');
+      steps.push({ t: '٥. التعويض التنفسي (metabolic alkalosis)',
+        d: 'PaCO2 المتوقع = 0.7 × ' + num(hco3, 1) + ' + 21 = ' + num(expCo2b, 1) + ' ± 2 → ' + dg(num(expCo2b - 2, 1), num(expCo2b + 2, 1)) +
+           ' mmHg. المقاس = ' + num(co2, 1) + ' → ' + comp.text });
+    } else if (kind === 'resp_acid' || kind === 'resp_alk') {
+      var dP = kind === 'resp_acid' ? (co2 - 40) : (40 - co2);
+      var sgn = kind === 'resp_acid' ? 1 : -1;
+      var hAc = 24 + sgn * 0.1 * dP, hCh = 24 + sgn * 0.35 * dP;
+      var dA = Math.abs(hco3 - hAc), dC = Math.abs(hco3 - hCh);
+      var which, extra = '';
+      if (dA <= 2 && dC <= 2) which = 'يناسب الحاد والمزمن';
+      else if (dA < dC) which = 'أقرب للحاد (acute)';
+      else which = 'أقرب للمزمن (chronic)';
+      if (hco3 < Math.min(hAc, hCh) - 2) extra = ' وده أقل من الاتنين → في metabolic acidosis إضافي';
+      if (hco3 > Math.max(hAc, hCh) + 2) extra = ' وده أعلى من الاتنين → في metabolic alkalosis إضافي';
+      comp = { state: extra ? 'mixed' : (dA < dC ? 'acute' : 'chronic'), text: which + extra };
+      steps.push({ t: '٥. التعويض الأيضي',
+        d: 'HCO3 المتوقع حاد = 24 ' + (sgn > 0 ? '+' : '−') + ' 0.1 × ' + num(dP, 1) + ' = ' + num(hAc, 1) + '، ومزمن = 24 ' +
+           (sgn > 0 ? '+' : '−') + ' 0.35 × ' + num(dP, 1) + ' = ' + num(hCh, 1) + ' (±2). المقاس = ' + num(hco3, 1) + ' → ' + which + extra });
+    }
+
+    // ---- 4. anion gap ----
+    var ag = null, agc = null;
+    if (v.na !== undefined && v.na !== '' && v.cl !== undefined && v.cl !== '') {
+      ag = (+v.na) - ((+v.cl) + hco3);
+      var line = 'AG = Na − (Cl + HCO3) = ' + num(+v.na, 0) + ' − (' + num(+v.cl, 0) + ' + ' + num(hco3, 1) + ') = ' + num(ag, 1) + ' mEq/L (طبيعي 8–12)';
+      if (v.albumin !== undefined && v.albumin !== '') {
+        agc = ag + 2.5 * (4.0 - (+v.albumin));
+        line += '. مصحّح للألبومين: ' + num(ag, 1) + ' + 2.5 × (4.0 − ' + num(+v.albumin, 1) + ') = ' + num(agc, 1) + ' mEq/L';
+      }
+      steps.push({ t: '٦. Anion gap', d: line });
+
+      var agUse = agc !== null ? agc : ag;
+      if (kind === 'met_acid' || has('met_acid')) {
+        steps.push({ t: '٧. نوع الـmetabolic acidosis',
+          d: agUse > 12 ? 'Anion gap مرتفع (high-AG) = acidosis من أحماض متراكمة (ketoacidosis، lactic، renal failure، سموم).'
+                        : 'Anion gap طبيعي (normal-AG) = acidosis من فقد بيكربونات أو زيادة كلوريد (hyperchloremic).' });
+      }
+      if (agUse > 12 && hco3 < 24) {
+        var dr = (agUse - 12) / (24 - hco3);
+        var drText = dr < 1 ? 'أقل من 1 → في metabolic acidosis عالي الـAG مع metabolic alkalosis أو acidosis hyperchloremic كمان'
+                   : dr <= 2 ? 'بين 1 و2 → metabolic acidosis عالي الـAG لوحده'
+                   : 'أكبر من 2 → metabolic acidosis عالي الـAG مع metabolic alkalosis (أو respiratory acidosis مزمن)';
+        steps.push({ t: '٨. Delta ratio',
+          d: 'Delta ratio = (' + num(agUse, 1) + ' − 12) ÷ (24 − ' + num(hco3, 1) + ') = ' + num(dr, 2) + ' → ' + drText });
+        var dgap = (agUse - 12) - (24 - hco3);
+        steps.push({ t: '٨ب. Delta gap',
+          d: 'Delta gap = (AG − 12) − (24 − HCO3) = (' + num(agUse, 1) + ' − 12) − (24 − ' + num(hco3, 1) + ') = ' + num(dgap, 1) + ' → ' +
+             (dgap > 6 ? 'أكبر من +6: في metabolic alkalosis إضافي'
+              : dgap < -6 ? 'أقل من −6: في normal-AG metabolic acidosis إضافي'
+              : 'بين −6 و+6: مفيش اضطراب أيضي إضافي واضح') });
+      }
+    } else {
+      notes.push('لو دخّلت Na و Cl هيطلع الـAnion gap وتصحيحه بالألبومين والـDelta ratio.');
+    }
+
+    // ---- 5. oxygenation ----
+    if (v.pao2 !== undefined && v.pao2 !== '') {
+      var pao2 = +v.pao2, fio2 = (v.fio2 !== undefined && v.fio2 !== '') ? +v.fio2 : 21;
+      var pf = pao2 / (fio2 / 100);
+      var pfText = pf > 400 ? 'طبيعي' : pf > 300 ? 'نقص بسيط (mild impairment)' : pf > 200 ? 'mild ARDS (200–300)' : pf > 100 ? 'moderate ARDS (100–200)' : 'severe ARDS (أقل من 100)';
+      var oxy = 'P/F = ' + num(pao2, 0) + ' ÷ ' + num(fio2 / 100, 2) + ' = ' + num(pf, 0) + ' → ' + pfText;
+      var paO2alv = (fio2 / 100) * (760 - 47) - (co2 / 0.8);
+      var aa = paO2alv - pao2;
+      oxy += '. A-a gradient = ' + num(paO2alv, 1) + ' − ' + num(pao2, 0) + ' = ' + num(aa, 0) + ' mmHg (طبيعي أقل من 15–20 في الشاب؛ القاعدة التقريبية: (العمر ÷ 4) + 4)';
+      steps.push({ t: '٩. الأكسجة', d: oxy });
+      notes.push('الـA-a gradient محسوب على ضغط جوي 760 mmHg (مستوى البحر) و RQ = 0.8. على ارتفاع أعلى الرقم بيقل.');
+    }
+    if (v.sao2 !== undefined && v.sao2 !== '') {
+      steps.push({ t: '١٠. التشبع', d: 'SaO2 = ' + num(+v.sao2, 0) + '%' });
+    }
+
+    // ---- 6. final compensation verdict ----
+    var verdict = '';
+    if (kind === 'met_acid' || kind === 'met_alk') {
+      if (comp.state === 'ok') verdict = 'التعويض التنفسي مطابق للمتوقع → fully compensated';
+      else if (comp.state === 'low') verdict = 'التعويض التنفسي زيادة عن المطلوب → partially compensated (أو respiratory alkalosis إضافي)';
+      else if (comp.state === 'high') verdict = 'التعويض التنفسي أقل من المطلوب → partially compensated (أو respiratory acidosis إضافي)';
+    } else if (kind === 'resp_acid' || kind === 'resp_alk') {
+      if (comp.state === 'acute') verdict = 'التعويض الأيضي ضعيف → acute (uncompensated)';
+      else if (comp.state === 'chronic') verdict = 'التعويض الأيضي كامل → chronic (fully compensated)';
+      else if (comp.state === 'mixed') verdict = 'في اضطراب أيضي إضافي → mixed disorder';
+    } else if (kind === 'mixed') {
+      verdict = 'الـpH والأرقام بتقول أكتر من اضطراب واحد → mixed disorder، راجع الخطوات';
+    } else if (kind === 'normal') {
+      verdict = 'مفيش اضطراب واضح في الأرقام';
+    } else {
+      verdict = 'الأرقام مش متناسقة مع اضطراب معروف — راجعها';
+    }
+
+    return {
+      head: head,
+      verdict: verdict,
+      steps: steps,
+      warn: warn,
+      notes: notes,
+      refs: REFS
+    };
+  }
+
+  // compare a measured value against an expected band
+  function band(exp, tol, actual, label, unit, lowWord, highWord) {
+    var lo = exp - tol, hi = exp + tol;
+    if (actual >= lo && actual <= hi) return { state: 'ok', text: 'مطابق للمتوقع → fully compensated' };
+    if (actual < lo) return { state: 'low', text: 'أقل من المتوقع → partially compensated (أو respiratory alkalosis إضافي)' };
+    return { state: 'high', text: 'أعلى من المتوقع → partially compensated (أو respiratory acidosis إضافي)' };
+  }
+
+module.exports = N;
+
+};
+__mods["fluids"] = function(module, exports, require) {
+/* Fluids and lines. */
+'use strict';
+var N = require('./core.js');
+var num = N.num, dg = N.dg;
+
+var R_HS = 'Holliday MA, Segar WE. The maintenance need for water in parenteral fluid therapy. Pediatrics. 1957;19(5):823–832 — قاعدة 100/50/20 و 4/2/1.';
+var R_WHO = 'WHO. The Treatment of Diarrhoea: A Manual for Physicians and Other Senior Health Workers, 4th ed. Geneva: WHO; 2005 — حساب عجز السوائل بنسبة الجفاف.';
+var R_KIDIGO = 'KDIGO. Clinical Practice Guideline for Acute Kidney Injury. Kidney Int Suppl. 2012;2:1–138 — حد الـoliguria: أقل من 0.5 mL/kg/h لمدة 6 ساعات.';
+var R_GAT = 'Gatford JD, Phillips N. Nursing Calculations, 9th ed. Elsevier — معادلات التنقيط ومعدل الساعة.';
+var R_GOM = 'Gomella TL, et al. Neonatology: Management, Procedures, On-Call Problems, Diseases, and Drugs, 8th ed. McGraw-Hill — حساب GIR وتخفيف الدكستروز.';
+
+N.reg({
+  id: 'maint', group: 'fluids',
+  title: 'سوائل الصيانة (4-2-1)',
+  sub: 'Maintenance fluids — Holliday-Segar',
+  refs: [R_HS],
+  fields: [{ key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 200, req: true }],
+  run: function (v) {
+    var w = +v.wt, mlDay = 0, parts = [];
+    if (w <= 10) { mlDay = w * 100; parts.push(num(w) + ' kg × 100 = ' + num(w * 100)); }
+    else if (w <= 20) { mlDay = 1000 + (w - 10) * 50; parts.push('أول 10 kg × 100 = 1000'); parts.push('الـ' + num(w - 10) + ' kg الباقيين × 50 = ' + num((w - 10) * 50)); }
+    else { mlDay = 1500 + (w - 20) * 20; parts.push('أول 10 kg × 100 = 1000'); parts.push('تاني 10 kg × 50 = 500'); parts.push('الـ' + num(w - 20) + ' kg الباقيين × 20 = ' + num((w - 20) * 20)); }
+    var mlHr = w <= 10 ? w * 4 : w <= 20 ? 40 + (w - 10) * 2 : 60 + (w - 20) * 1;
+    return {
+      head: 'Maintenance = ' + num(mlHr, 1) + ' mL/hr (' + num(mlDay, 0) + ' mL/day)',
+      steps: [
+        { t: '١. اليومي (100/50/20)', d: parts.join(' + ') + ' = ' + num(mlDay, 0) + ' mL/day' },
+        { t: '٢. بالساعة (4/2/1)', d: (w <= 10 ? num(w) + ' × 4' : w <= 20 ? '40 + ' + num(w - 10) + ' × 2' : '60 + ' + num(w - 20) + ' × 1') + ' = ' + num(mlHr, 1) + ' mL/hr' }
+      ],
+      notes: ['في حديثي الولادة أول أيام الحياة السوائل بتتحدد باليوم بعد الولادة والوزن والبروتوكول، مش بالقاعدة دي. خد الرقم من بروتوكول الحضانة.'],
+      refs: [R_HS]
+    };
+  }
+});
+
+N.reg({
+  id: 'deficit', group: 'fluids',
+  title: 'عجز السوائل (Fluid deficit)',
+  sub: 'Dehydration deficit + replacement rate',
+  refs: [R_WHO],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 200, req: true },
+    { key: 'pct', label: 'نسبة الجفاف', unit: '%', type: 'num', min: 1, max: 20, req: true },
+    { key: 'hrs', label: 'مدة التعويض', unit: 'ساعة', type: 'num', min: 1, max: 72, req: false }
+  ],
+  run: function (v) {
+    var w = +v.wt, p = +v.pct;
+    var ml = p * w * 10;
+    var steps = [{ t: '١. العجز', d: 'Deficit = ' + num(p) + '% × ' + num(w) + ' kg × 10 = ' + num(ml, 0) + ' mL' }];
+    var head = 'Deficit = ' + num(ml, 0) + ' mL';
+    if (v.hrs) {
+      var rate = ml / (+v.hrs);
+      head += '، يتعوّض على ' + num(+v.hrs) + ' ساعة = ' + num(rate, 1) + ' mL/hr';
+      steps.push({ t: '٢. معدل التعويض', d: num(ml, 0) + ' mL ÷ ' + num(+v.hrs) + ' h = ' + num(rate, 1) + ' mL/hr (من غير سوائل الصيانة)' });
+    }
+    return {
+      head: head, steps: steps,
+      notes: ['العجز لوحده؛ سوائل الصيانة بتتحسب لوحدها وتتجمع عليها. الصدمة بتتعالج bolus مش بالحساب ده.'],
+      refs: [R_WHO]
+    };
+  }
+});
+
+N.reg({
+  id: 'uo', group: 'fluids',
+  title: 'إدرار البول (Urine output)',
+  sub: 'mL/kg/hr',
+  refs: [R_KIDIGO],
+  fields: [
+    { key: 'vol', label: 'حجم البول', unit: 'mL', type: 'num', min: 0, max: 20000, req: true },
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 250, req: true },
+    { key: 'hrs', label: 'عدد الساعات', unit: 'h', type: 'num', min: 0.5, max: 48, req: true }
+  ],
+  run: function (v) {
+    var r = (+v.vol) / ((+v.wt) * (+v.hrs));
+    var txt = r < 0.5 ? 'أقل من 0.5 → oliguria حسب KDIGO (لو مستمر 6 ساعات)' : r < 1 ? 'بين 0.5 و1' : 'أكبر من 1 → مناسب للبالغين';
+    return {
+      head: 'UOP = ' + num(r, 2) + ' mL/kg/hr',
+      verdict: txt,
+      steps: [{ t: '١. الحساب', d: 'UOP = ' + num(+v.vol, 0) + ' mL ÷ (' + num(+v.wt) + ' kg × ' + num(+v.hrs) + ' h) = ' + num(r, 2) + ' mL/kg/hr' }],
+      notes: ['الحد الطبيعي بيختلف مع العمر: حديثي الولادة أول يوم أقل من 1 mL/kg/hr وارد، وبعد كده 1–3. بروتوكول الحضانة هو المرجع.'],
+      refs: [R_KIDIGO]
+    };
+  }
+});
+
+N.reg({
+  id: 'drip', group: 'fluids',
+  title: 'التنقيط ومعدل الساعة (Drip & flow)',
+  sub: 'mL/hr + gtt/min',
+  refs: [R_GAT],
+  fields: [
+    { key: 'vol', label: 'الحجم', unit: 'mL', type: 'num', min: 1, max: 10000, req: true },
+    { key: 'hrs', label: 'المدة', unit: 'ساعة', type: 'num', min: 0.1, max: 240, req: true },
+    { key: 'df', label: 'Drop factor', unit: 'gtt/mL', type: 'choice', req: true, choices: ['10 (macro)', '15 (macro)', '20 (macro)', '60 (micro)'] }
+  ],
+  run: function (v) {
+    var vol = +v.vol, hrs = +v.hrs, df = parseFloat(v.df);
+    var mlhr = vol / hrs, min = hrs * 60, gtt = (vol * df) / min;
+    return {
+      head: num(mlhr, 1) + ' mL/hr — ' + num(gtt, 0) + ' gtt/min',
+      steps: [
+        { t: '١. معدل الساعة', d: 'mL/hr = ' + num(vol, 0) + ' mL ÷ ' + num(hrs) + ' h = ' + num(mlhr, 1) + ' mL/hr' },
+        { t: '٢. التنقيط', d: 'gtt/min = (' + num(vol, 0) + ' mL × ' + num(df, 0) + ' gtt/mL) ÷ ' + num(min, 0) + ' min = ' + num(gtt, 0) + ' gtt/min' }
+      ],
+      refs: [R_GAT]
+    };
+  }
+});
+
+N.reg({
+  id: 'bagtime', group: 'fluids',
+  title: 'الشيشة بتخلص إمتى (Bag time)',
+  sub: 'Time to empty at a set rate',
+  refs: [R_GAT],
+  fields: [
+    { key: 'vol', label: 'الحجم المتبقي', unit: 'mL', type: 'num', min: 1, max: 10000, req: true },
+    { key: 'rate', label: 'المعدل الحالي', unit: 'mL/hr', type: 'num', min: 0.1, max: 2000, req: true }
+  ],
+  run: function (v) {
+    var h = (+v.vol) / (+v.rate), hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+    if (mm === 60) { hh++; mm = 0; }
+    return {
+      head: 'بتخلص بعد ' + hh + ' ساعة و' + mm + ' دقيقة',
+      steps: [{ t: '١. الحساب', d: 'Time = ' + num(+v.vol, 0) + ' mL ÷ ' + num(+v.rate, 1) + ' mL/hr = ' + num(h, 2) + ' ساعة' }],
+      refs: [R_GAT]
+    };
+  }
+});
+
+N.reg({
+  id: 'mcgkgmin', group: 'fluids',
+  title: 'mcg/kg/min → mL/hr',
+  sub: 'معدل التسريب من الجرعة والتركيز',
+  refs: [R_GAT, R_GOM],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 250, req: true },
+    { key: 'dose', label: 'الجرعة المطلوبة', unit: 'mcg/kg/min', type: 'num', min: 0.001, max: 500, req: true },
+    { key: 'conc', label: 'تركيز الشيشة', unit: 'mcg/mL', type: 'num', min: 0.001, max: 100000, req: true }
+  ],
+  run: function (v) {
+    var rate = (+v.dose) * (+v.wt) * 60 / (+v.conc);
+    return {
+      head: 'السرعة = ' + num(rate, 1) + ' mL/hr',
+      steps: [{ t: '١. الحساب', d: 'mL/hr = (' + num(+v.dose, 3) + ' mcg/kg/min × ' + num(+v.wt) + ' kg × 60) ÷ ' + num(+v.conc, 2) + ' mcg/mL = ' + num(rate, 2) + ' mL/hr' }],
+      notes: ['التركيز لازم يكون اللي في الشيشة فعلاً (الجرعة ÷ الحجم الكلي). البوت مابيفترضش تركيز.'],
+      refs: [R_GAT, R_GOM]
+    };
+  }
+});
+
+};
+__mods["doses"] = function(module, exports, require) {
+/* Doses: weight-based arithmetic, GIR, dextrose mixing. */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+
+var R_BNF = 'BNF for Children (current edition), BMJ Group / RPS / RCPCH — الجرعات بالوزن وحساب الحجم من التركيز (حساب على الجرعة المكتوبة، مش توصية بجرعة).';
+var R_GOM = 'Gomella TL, et al. Neonatology: Management, Procedures, On-Call Problems, Diseases, and Drugs, 8th ed. McGraw-Hill — GIR وتخفيف الدكستروز.';
+
+var NOTE_DOSE = 'ده حساب على الجرعة اللي مكتوبة في الوصفة. البوت مش بيوصف جرعة، ولا بيقول إن الجرعة صح.';
+var NOTE_NEO = 'في حديثي الولادة الجرعة بتتأثر بالعمر بعد الولادة (postmenstrual age) ووظائف الكلى والكبد — بروتوكول الحضانة هو المرجع.';
+
+N.reg({
+  id: 'dose', group: 'doses',
+  title: 'جرعة بالوزن (mg/kg)',
+  sub: 'dose per administration → mg + mL',
+  refs: [R_BNF],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 250, req: true },
+    { key: 'perkg', label: 'الجرعة المكتوبة', unit: 'mg/kg/dose', type: 'num', min: 0.001, max: 5000, req: true },
+    { key: 'conc', label: 'تركيز الأمبول/الشراب', unit: 'mg/mL', type: 'num', min: 0.001, max: 5000, req: true },
+    { key: 'max', label: 'أقصى جرعة في البروتوكول', unit: 'mg', type: 'num', min: 0.1, max: 100000, req: false }
+  ],
+  run: function (v) {
+    var mg = (+v.perkg) * (+v.wt), ml = mg / (+v.conc);
+    var steps = [
+      { t: '١. الجرعة', d: 'Dose = ' + num(+v.perkg, 3) + ' mg/kg × ' + num(+v.wt) + ' kg = ' + num(mg, 2) + ' mg' },
+      { t: '٢. الحجم', d: 'Volume = ' + num(mg, 2) + ' mg ÷ ' + num(+v.conc, 3) + ' mg/mL = ' + num(ml, 3) + ' mL' }
+    ];
+    var warn = null;
+    if (v.max && mg > (+v.max)) {
+      warn = 'الجرعة المحسوبة ' + num(mg, 2) + ' mg أعلى من أقصى جرعة انت كتبتها (' + num(+v.max, 2) + ' mg). راجع البروتوكول قبل الإعطاء.';
+    }
+    return { head: num(mg, 2) + ' mg = ' + num(ml, 3) + ' mL', warn: warn, steps: steps, notes: [NOTE_DOSE, NOTE_NEO], refs: [R_BNF] };
+  }
+});
+
+N.reg({
+  id: 'doseday', group: 'doses',
+  title: 'جرعة يومية مقسّمة',
+  sub: 'mg/kg/day ÷ عدد الجرعات',
+  refs: [R_BNF],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 250, req: true },
+    { key: 'perkgday', label: 'الجرعة اليومية المكتوبة', unit: 'mg/kg/day', type: 'num', min: 0.001, max: 5000, req: true },
+    { key: 'n', label: 'عدد الجرعات في اليوم', unit: '', type: 'choice', req: true, choices: ['1', '2', '3', '4', '6'] },
+    { key: 'conc', label: 'تركيز المستحضر', unit: 'mg/mL', type: 'num', min: 0.001, max: 5000, req: true }
+  ],
+  run: function (v) {
+    var day = (+v.perkgday) * (+v.wt), n = parseFloat(v.n), each = day / n, ml = each / (+v.conc);
+    return {
+      head: 'اليومي ' + num(day, 2) + ' mg → ' + num(each, 2) + ' mg × ' + num(n, 0) + ' = ' + num(ml, 3) + ' mL للجرعة',
+      steps: [
+        { t: '١. اليومي', d: 'Total/day = ' + num(+v.perkgday, 3) + ' mg/kg/day × ' + num(+v.wt) + ' kg = ' + num(day, 2) + ' mg/day' },
+        { t: '٢. الجرعة الواحدة', d: num(day, 2) + ' mg ÷ ' + num(n, 0) + ' جرعات = ' + num(each, 2) + ' mg/dose' },
+        { t: '٣. الحجم', d: num(each, 2) + ' mg ÷ ' + num(+v.conc, 3) + ' mg/mL = ' + num(ml, 3) + ' mL' }
+      ],
+      notes: [NOTE_DOSE, NOTE_NEO], refs: [R_BNF]
+    };
+  }
+});
+
+N.reg({
+  id: 'concvol', group: 'doses',
+  title: 'من التركيز للحجم',
+  sub: 'amount ÷ concentration',
+  refs: [R_BNF],
+  fields: [
+    { key: 'amt', label: 'الكمية المطلوبة', unit: 'mg', type: 'num', min: 0.001, max: 100000, req: true },
+    { key: 'conc', label: 'التركيز', unit: 'mg/mL', type: 'num', min: 0.001, max: 5000, req: true }
+  ],
+  run: function (v) {
+    var ml = (+v.amt) / (+v.conc);
+    return {
+      head: num(ml, 3) + ' mL',
+      steps: [{ t: '١. الحساب', d: 'Volume = ' + num(+v.amt, 2) + ' mg ÷ ' + num(+v.conc, 3) + ' mg/mL = ' + num(ml, 3) + ' mL' }],
+      refs: [R_BNF]
+    };
+  }
+});
+
+N.reg({
+  id: 'gir', group: 'doses',
+  title: 'GIR (معدل ضخ الجلوكوز)',
+  sub: 'dextrose % + rate → mg/kg/min',
+  refs: [R_GOM],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 250, req: true },
+    { key: 'dex', label: 'تركيز الدكستروز', unit: '%', type: 'num', min: 2.5, max: 50, req: true },
+    { key: 'rate', label: 'معدل السائل', unit: 'mL/hr', type: 'num', min: 0.1, max: 1000, req: true }
+  ],
+  run: function (v) {
+    var gir = ((+v.dex) * (+v.rate)) / (6 * (+v.wt));
+    return {
+      head: 'GIR = ' + num(gir, 2) + ' mg/kg/min',
+      steps: [{ t: '١. الحساب', d: 'GIR = (D% × mL/hr) ÷ (6 × وزن) = (' + num(+v.dex, 1) + ' × ' + num(+v.rate, 1) + ') ÷ (6 × ' + num(+v.wt) + ') = ' + num(gir, 2) + ' mg/kg/min' }],
+      notes: ['الهدف المعتاد في حديثي الولادة 4–8 mg/kg/min حسب البروتوكول. الرقم ده حساب فقط؛ القرار من الطبيب.'],
+      refs: [R_GOM]
+    };
+  }
+});
+
+N.reg({
+  id: 'girrate', group: 'doses',
+  title: 'GIR → معدل السائل',
+  sub: 'target GIR → mL/hr',
+  refs: [R_GOM],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 250, req: true },
+    { key: 'gir', label: 'الـGIR المطلوب', unit: 'mg/kg/min', type: 'num', min: 0.5, max: 20, req: true },
+    { key: 'dex', label: 'تركيز الدكستروز المتاح', unit: '%', type: 'num', min: 2.5, max: 50, req: true }
+  ],
+  run: function (v) {
+    var rate = ((+v.gir) * 6 * (+v.wt)) / (+v.dex);
+    return {
+      head: 'معدل السائل = ' + num(rate, 1) + ' mL/hr',
+      steps: [{ t: '١. الحساب', d: 'mL/hr = (GIR × 6 × وزن) ÷ D% = (' + num(+v.gir, 2) + ' × 6 × ' + num(+v.wt) + ') ÷ ' + num(+v.dex, 1) + ' = ' + num(rate, 2) + ' mL/hr' }],
+      notes: ['لو الناتج مش منطقي مع حجم السوائل المسموح، الحل تغيير تركيز الدكستروز مش زيادة السائل.'],
+      refs: [R_GOM]
+    };
+  }
+});
+
+N.reg({
+  id: 'dextrose', group: 'doses',
+  title: 'تخفيف الدكستروز',
+  sub: 'C1V1 = C2V2',
+  refs: [R_GOM],
+  fields: [
+    { key: 'c1', label: 'تركيز المحلول الموجود', unit: '%', type: 'num', min: 2.5, max: 50, req: true },
+    { key: 'c2', label: 'التركيز المطلوب', unit: '%', type: 'num', min: 2.5, max: 50, req: true },
+    { key: 'v2', label: 'الحجم النهائي المطلوب', unit: 'mL', type: 'num', min: 1, max: 5000, req: true }
+  ],
+  run: function (v) {
+    var v1 = ((+v.c2) * (+v.v2)) / (+v.c1), dil = (+v.v2) - v1;
+    return {
+      head: 'خد ' + num(v1, 1) + ' mL من D' + num(+v.c1, 0) + ' + ' + num(dil, 1) + ' mL ماء/سائل',
+      steps: [
+        { t: '١. المعادلة', d: 'C1 × V1 = C2 × V2 → V1 = (C2 × V2) ÷ C1 = (' + num(+v.c2, 1) + ' × ' + num(+v.v2, 0) + ') ÷ ' + num(+v.c1, 1) + ' = ' + num(v1, 2) + ' mL' },
+        { t: '٢. الباقي', d: 'Diluent = ' + num(+v.v2, 0) + ' − ' + num(v1, 2) + ' = ' + num(dil, 2) + ' mL' }
+      ],
+      notes: ['التركيز بيُكتب كنسبة مئوية = جرام لكل 100 mL. الحساب ده للمزج النظري؛ التخفيف الفعلي في الحضانة بيحتاج شروط تعقيم وبروتوكول صيدلية.'],
+      refs: [R_GOM]
+    };
+  }
+});
+
+};
+__mods["lab"] = function(module, exports, require) {
+/* Lab values and body size. */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+
+var SEX = ['ذكر (male)', 'أنثى (female)'];
+function isF(s) { return String(s).indexOf('أنثى') >= 0; }
+
+N.reg({
+  id: 'nacorr', group: 'lab',
+  title: 'الصوديوم المصحّح',
+  sub: 'corrected Na for hyperglycaemia',
+  refs: [
+    'Katz MA. Hyperglycemia-induced hyponatremia — calculation of expected serum sodium depression. N Engl J Med. 1973;289(16):843–844 — تصحيح 1.6 mEq لكل 100 mg/dL.',
+    'Hillier TA, Abbott RD, Barrett EJ. Hyponatremia: evaluating the correction factor for hyperglycemia. Am J Med. 1999;106(4):399–403 — معامل 2.4 mEq لكل 100 mg/dL (أدق في السكر العالي).'
+  ],
+  fields: [
+    { key: 'na', label: 'الصوديوم المقاس', unit: 'mEq/L', type: 'num', min: 90, max: 190, req: true },
+    { key: 'glu', label: 'السكر', unit: '', type: 'num', min: 10, max: 2000, req: true },
+    { key: 'unit', label: 'وحدة السكر', unit: '', type: 'choice', req: true, choices: ['mg/dL', 'mmol/L'] }
+  ],
+  run: function (v) {
+    var gluMg = String(v.unit) === 'mmol/L' ? (+v.glu) * 18 : (+v.glu);
+    var katz = (+v.na) + 0.016 * (gluMg - 100);
+    var hill = (+v.na) + 0.024 * (gluMg - 100);
+    var steps = [
+      { t: '١. السكر بـmg/dL', d: String(v.unit) === 'mmol/L' ? num(+v.glu, 1) + ' mmol/L × 18 = ' + num(gluMg, 0) + ' mg/dL' : num(gluMg, 0) + ' mg/dL' },
+      { t: '٢. Katz (1973)', d: 'Na مصحّح = ' + num(+v.na, 0) + ' + 0.016 × (' + num(gluMg, 0) + ' − 100) = ' + num(katz, 1) + ' mEq/L' },
+      { t: '٣. Hillier (1999)', d: 'Na مصحّح = ' + num(+v.na, 0) + ' + 0.024 × (' + num(gluMg, 0) + ' − 100) = ' + num(hill, 1) + ' mEq/L' }
+    ];
+    var notes = ['الاتنين منشورين؛ Katz أشهر في الاستخدام والـHillier أدق لما السكر عالي جداً. الفرق بينهم ' + num(hill - katz, 1) + ' mEq/L.'];
+    if (gluMg < 150) notes.push('لو السكر قريب من الطبيعي، التصحيح مش مؤثر عملياً.');
+    return {
+      head: 'Na مصحّح = ' + num(katz, 1) + ' mEq/L (Katz) / ' + num(hill, 1) + ' (Hillier)',
+      steps: steps, notes: notes,
+      refs: ['Katz MA. N Engl J Med. 1973;289:843–844.', 'Hillier TA, Abbott RD, Barrett EJ. Am J Med. 1999;106:399–403.']
+    };
+  }
+});
+
+N.reg({
+  id: 'cacorr', group: 'lab',
+  title: 'الكالسيوم المصحّح',
+  sub: 'corrected Ca for albumin',
+  refs: ['Payne RB, Little AJ, Williams RB, Milner JR. Interpretation of serum calcium in patients with abnormal serum proteins. Br Med J. 1973;4(5893):643–646.'],
+  fields: [
+    { key: 'ca', label: 'الكالسيوم الكلي', unit: 'mg/dL', type: 'num', min: 3, max: 20, req: true },
+    { key: 'alb', label: 'الألبومين', unit: 'g/dL', type: 'num', min: 0.5, max: 7, req: true }
+  ],
+  run: function (v) {
+    var c = (+v.ca) + 0.8 * (4.0 - (+v.alb));
+    return {
+      head: 'Ca مصحّح = ' + num(c, 2) + ' mg/dL',
+      steps: [{ t: '١. الحساب', d: 'Ca مصحّح = ' + num(+v.ca, 1) + ' + 0.8 × (4.0 − ' + num(+v.alb, 1) + ') = ' + num(c, 2) + ' mg/dL (طبيعي 8.5–10.5)' }],
+      notes: ['المعادلة دي تقديرية؛ لو الألبومين منخفض جداً أو في أمراض كبد/كلى، الكالسيوم المتأين (ionised Ca) هو الأدق.'],
+      refs: ['Payne RB, et al. Br Med J. 1973;4:643–646.']
+    };
+  }
+});
+
+N.reg({
+  id: 'crcl', group: 'lab',
+  title: 'Creatinine clearance',
+  sub: 'Cockcroft-Gault',
+  refs: ['Cockcroft DW, Gault MH. Prediction of creatinine clearance from serum creatinine. Nephron. 1976;16(1):31–41.'],
+  fields: [
+    { key: 'age', label: 'العمر', unit: 'سنة', type: 'num', min: 18, max: 110, req: true },
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 20, max: 300, req: true },
+    { key: 'scr', label: 'Creatinine', unit: 'mg/dL', type: 'num', min: 0.1, max: 20, req: true },
+    { key: 'sex', label: 'النوع', unit: '', type: 'choice', req: true, choices: SEX }
+  ],
+  run: function (v) {
+    var base = ((140 - (+v.age)) * (+v.wt)) / (72 * (+v.scr));
+    var f = isF(v.sex) ? 0.85 : 1;
+    var val = base * f;
+    return {
+      head: 'CrCl = ' + num(val, 1) + ' mL/min',
+      steps: [{ t: '١. الحساب', d: 'CrCl = [(140 − ' + num(+v.age, 0) + ') × ' + num(+v.wt, 0) + '] ÷ (72 × ' + num(+v.scr, 2) + ') = ' + num(base, 1) + (f !== 1 ? ' × 0.85 (أنثى) = ' + num(val, 1) : '') + ' mL/min' }],
+      notes: ['Cockcroft-Gault بتستخدم الوزن الفعلي؛ في السمنة الوزن المثالي أدق، وفي الوذمة الوزن بيضخّم الرقم.', 'الرقم ده لضبط جرعات الأدوية، مش لتشخيص CKD.'],
+      refs: ['Cockcroft DW, Gault MH. Nephron. 1976;16:31–41.']
+    };
+  }
+});
+
+N.reg({
+  id: 'egfr', group: 'lab',
+  title: 'eGFR (CKD-EPI 2021)',
+  sub: 'race-free creatinine equation',
+  refs: ['Inker LA, Eneanya ND, Coresh J, et al. New creatinine- and cystatin C–based equations to estimate GFR without race. N Engl J Med. 2021;385(19):1737–1749.'],
+  fields: [
+    { key: 'age', label: 'العمر', unit: 'سنة', type: 'num', min: 18, max: 110, req: true },
+    { key: 'scr', label: 'Creatinine', unit: 'mg/dL', type: 'num', min: 0.1, max: 20, req: true },
+    { key: 'sex', label: 'النوع', unit: '', type: 'choice', req: true, choices: SEX }
+  ],
+  run: function (v) {
+    var f = isF(v.sex), k = f ? 0.7 : 0.9, a = f ? -0.241 : -0.302;
+    var r = (+v.scr) / k;
+    var e = 142 * Math.pow(Math.min(r, 1), a) * Math.pow(Math.max(r, 1), -1.2) * Math.pow(0.9938, +v.age) * (f ? 1.012 : 1);
+    var stage = e >= 90 ? 'G1 (طبيعي أو عالي)' : e >= 60 ? 'G2 (نقص بسيط)' : e >= 45 ? 'G3a' : e >= 30 ? 'G3b' : e >= 15 ? 'G4' : 'G5';
+    return {
+      head: 'eGFR = ' + num(e, 0) + ' mL/min/1.73m² — ' + stage,
+      steps: [
+        { t: '١. المعادلة', d: 'eGFR = 142 × min(Scr/κ,1)^α × max(Scr/κ,1)^−1.200 × 0.9938^Age × (1.012 لو أنثى)' },
+        { t: '٢. القيم', d: 'κ = ' + k + '، α = ' + a + '، Scr/κ = ' + num(r, 3) + ' → eGFR = ' + num(e, 1) + ' mL/min/1.73m²' }
+      ],
+      notes: ['دي نسخة 2021 (من غير معامل العرق). شرائح KDIGO G1–G5 بتتحدد بالـeGFR مع الألبومين في البول.', 'المعادلة معتمدة للبالغين؛ الأطفال ليهم معادلة Schwartz.'],
+      refs: ['Inker LA, et al. N Engl J Med. 2021;385:1737–1749.']
+    };
+  }
+});
+
+N.reg({
+  id: 'bsa', group: 'lab',
+  title: 'BSA (Mosteller)',
+  sub: 'body surface area',
+  refs: ['Mosteller RD. Simplified calculation of body-surface area. N Engl J Med. 1987;317(17):1098.'],
+  fields: [
+    { key: 'h', label: 'الطول', unit: 'cm', type: 'num', min: 30, max: 230, req: true },
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 300, req: true }
+  ],
+  run: function (v) {
+    var b = Math.sqrt(((+v.h) * (+v.wt)) / 3600);
+    return {
+      head: 'BSA = ' + num(b, 2) + ' m²',
+      steps: [{ t: '١. الحساب', d: 'BSA = √(الطول × الوزن ÷ 3600) = √(' + num(+v.h, 0) + ' × ' + num(+v.wt) + ' ÷ 3600) = ' + num(b, 3) + ' m²' }],
+      refs: ['Mosteller RD. N Engl J Med. 1987;317:1098.']
+    };
+  }
+});
+
+N.reg({
+  id: 'bmi', group: 'lab',
+  title: 'BMI',
+  sub: 'body mass index',
+  refs: ['WHO. Obesity: preventing and managing the global epidemic. WHO Technical Report Series 894. Geneva: WHO; 2000 — شرائح الوزن.'],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 1, max: 400, req: true },
+    { key: 'h', label: 'الطول', unit: 'cm', type: 'num', min: 30, max: 230, req: true }
+  ],
+  run: function (v) {
+    var m = (+v.h) / 100, b = (+v.wt) / (m * m);
+    var cat = b < 18.5 ? 'نقص وزن' : b < 25 ? 'طبيعي' : b < 30 ? 'زيادة وزن' : b < 35 ? 'سمنة درجة 1' : b < 40 ? 'سمنة درجة 2' : 'سمنة درجة 3';
+    return {
+      head: 'BMI = ' + num(b, 1) + ' kg/m² — ' + cat,
+      steps: [{ t: '١. الحساب', d: 'BMI = ' + num(+v.wt) + ' ÷ (' + num(m, 2) + ' m)² = ' + num(b, 1) + ' kg/m²' }],
+      notes: ['الشرائح دي للبالغين. الأطفال بيستخدموا BMI-for-age percentile.'],
+      refs: ['WHO Technical Report Series 894, 2000.']
+    };
+  }
+});
+
+N.reg({
+  id: 'ibw', group: 'lab',
+  title: 'الوزن المثالي (IBW)',
+  sub: 'Devine formula',
+  refs: ['Devine BJ. Gentamicin therapy. Drug Intell Clin Pharm. 1974;8:650–655 — معادلة الوزن المثالي المستخدمة في ضبط الجرعات.'],
+  fields: [
+    { key: 'h', label: 'الطول', unit: 'cm', type: 'num', min: 120, max: 230, req: true },
+    { key: 'sex', label: 'النوع', unit: '', type: 'choice', req: true, choices: SEX }
+  ],
+  run: function (v) {
+    var inch = (+v.h) / 2.54, over = inch - 60;
+    var base = isF(v.sex) ? 45.5 : 50;
+    var ibw = base + 2.3 * over;
+    return {
+      head: 'IBW = ' + num(ibw, 1) + ' kg',
+      steps: [{ t: '١. الحساب', d: 'IBW = ' + base + ' + 2.3 × (' + num(inch, 1) + ' بوصة − 60) = ' + num(ibw, 1) + ' kg' }],
+      notes: ['معادلة Devine للبالغين. لو الطول أقل من 152 سم الناتج مش موثوق.'],
+      refs: ['Devine BJ. Drug Intell Clin Pharm. 1974;8:650–655.']
+    };
+  }
+});
+
+N.reg({
+  id: 'osm', group: 'lab',
+  title: 'Osmolality و Osmolal gap',
+  sub: 'serum osmolality',
+  refs: ['Dorwart WV, Chalmers L. Comparison of methods for calculating serum osmolality from chemical concentrations. Ann Intern Med. 1975;83(2):215–217.'],
+  fields: [
+    { key: 'na', label: 'الصوديوم', unit: 'mEq/L', type: 'num', min: 90, max: 190, req: true },
+    { key: 'glu', label: 'السكر', unit: 'mg/dL', type: 'num', min: 10, max: 2000, req: true },
+    { key: 'bun', label: 'BUN (يوريا نيتروجين)', unit: 'mg/dL', type: 'num', min: 1, max: 300, req: true },
+    { key: 'meas', label: 'Osmolality المقاس (لو موجود)', unit: 'mOsm/kg', type: 'num', min: 200, max: 500, req: false }
+  ],
+  run: function (v) {
+    var calc = 2 * (+v.na) + (+v.glu) / 18 + (+v.bun) / 2.8;
+    var steps = [{ t: '١. المحسوب', d: 'Osm = 2 × ' + num(+v.na, 0) + ' + ' + num(+v.glu, 0) + '/18 + ' + num(+v.bun, 0) + '/2.8 = ' + num(calc, 1) + ' mOsm/kg' }];
+    var head = 'Osmolality = ' + num(calc, 0) + ' mOsm/kg';
+    var notes = ['المعادلة دي بتستخدم 2×Na؛ صيغة Dorwart الأصلية 1.86 × (Na + K). لو دخلت البوتاسيوم بتفرق شوية.'];
+    if (v.meas) {
+      var gap = (+v.meas) - calc;
+      head += ' — gap = ' + num(gap, 0);
+      steps.push({ t: '٢. Osmolal gap', d: 'Gap = ' + num(+v.meas, 0) + ' − ' + num(calc, 1) + ' = ' + num(gap, 1) + ' mOsm/kg (طبيعي أقل من 10)' });
+      if (gap > 10) notes.push('Gap مرتفع: فكر في كحولات/جليكول/بروتين عالي أو سكر تراكمي — راجع بروتوكول السموم.');
+    }
+    return { head: head, steps: steps, notes: notes, refs: ['Dorwart WV, Chalmers L. Ann Intern Med. 1975;83:215–217.'] };
+  }
+});
+
+N.reg({
+  id: 'fena', group: 'lab',
+  title: 'FENa',
+  sub: 'fractional excretion of sodium',
+  refs: ['Espinel CH. The FENa test: use in the differential diagnosis of acute renal failure. JAMA. 1976;236(6):579–581.'],
+  fields: [
+    { key: 'sna', label: 'Na في الدم', unit: 'mEq/L', type: 'num', min: 90, max: 190, req: true },
+    { key: 'una', label: 'Na في البول', unit: 'mEq/L', type: 'num', min: 1, max: 400, req: true },
+    { key: 'scr', label: 'Creatinine في الدم', unit: 'mg/dL', type: 'num', min: 0.1, max: 20, req: true },
+    { key: 'ucr', label: 'Creatinine في البول', unit: 'mg/dL', type: 'num', min: 1, max: 500, req: true }
+  ],
+  run: function (v) {
+    var f = ((+v.una) * (+v.scr)) / ((+v.sna) * (+v.ucr)) * 100;
+    var txt = f < 1 ? 'أقل من 1% → pre-renal (نقص تروية)' : f > 2 ? 'أكبر من 2% → intrinsic renal (ATN)' : 'بين 1 و2% → غير حاسم';
+    return {
+      head: 'FENa = ' + num(f, 2) + '%',
+      verdict: txt,
+      steps: [{ t: '١. الحساب', d: 'FENa = (uNa × sCr) ÷ (sNa × uCr) × 100 = (' + num(+v.una, 0) + ' × ' + num(+v.scr, 2) + ') ÷ (' + num(+v.sna, 0) + ' × ' + num(+v.ucr, 1) + ') × 100 = ' + num(f, 2) + '%' }],
+      notes: ['FENa بتبقى غير موثوقة مع مدرات البول (loop diuretics) أو CKD أو مانيتول. في الحالات دي FEUrea أنسب.'],
+      refs: ['Espinel CH. JAMA. 1976;236:579–581.']
+    };
+  }
+});
+
+N.reg({
+  id: 'feurea', group: 'lab',
+  title: 'FEUrea',
+  sub: 'fractional excretion of urea',
+  refs: ['Carvounis CP, Nisar S, Guro-Razuman S. Significance of the fractional excretion of urea in the differential diagnosis of acute renal failure. Kidney Int. 2002;62(6):2223–2229.'],
+  fields: [
+    { key: 'sur', label: 'Urea في الدم', unit: 'mg/dL', type: 'num', min: 1, max: 400, req: true },
+    { key: 'uur', label: 'Urea في البول', unit: 'mg/dL', type: 'num', min: 1, max: 5000, req: true },
+    { key: 'scr', label: 'Creatinine في الدم', unit: 'mg/dL', type: 'num', min: 0.1, max: 20, req: true },
+    { key: 'ucr', label: 'Creatinine في البول', unit: 'mg/dL', type: 'num', min: 1, max: 500, req: true }
+  ],
+  run: function (v) {
+    var f = ((+v.uur) * (+v.scr)) / ((+v.sur) * (+v.ucr)) * 100;
+    var txt = f < 35 ? 'أقل من 35% → pre-renal' : 'أكبر من 35% → intrinsic renal';
+    return {
+      head: 'FEUrea = ' + num(f, 1) + '%',
+      verdict: txt,
+      steps: [{ t: '١. الحساب', d: 'FEUrea = (uUrea × sCr) ÷ (sUrea × uCr) × 100 = ' + num(f, 1) + '%' }],
+      notes: ['مهم: اليوريا في الدم والبول لازم بنفس الوحدة (BUN مع BUN أو urea مع urea). لو مختلطين النتيجة غلط.'],
+      refs: ['Carvounis CP, et al. Kidney Int. 2002;62:2223–2229.']
+    };
+  }
+});
+
+N.reg({
+  id: 'lactclear', group: 'lab',
+  title: 'Lactate clearance',
+  sub: 'نسبة نزول اللاكتات',
+  refs: ['Nguyen HB, Rivers EP, Knoblich BP, et al. Early lactate clearance is associated with improved outcome in severe sepsis and septic shock. Crit Care Med. 2004;32(8):1637–1642.'],
+  fields: [
+    { key: 'l0', label: 'Lactate الأول', unit: 'mmol/L', type: 'num', min: 0.1, max: 30, req: true },
+    { key: 'l1', label: 'Lactate التاني', unit: 'mmol/L', type: 'num', min: 0.1, max: 30, req: true }
+  ],
+  run: function (v) {
+    var c = ((+v.l0) - (+v.l1)) / (+v.l0) * 100;
+    return {
+      head: 'Lactate clearance = ' + num(c, 0) + '%',
+      verdict: c >= 10 ? 'نزل 10% أو أكتر → استجابة مقبولة حسب الدراسات' : 'أقل من 10% → مفيش استجابة كافية، راجع السبب',
+      steps: [{ t: '١. الحساب', d: 'Clearance = (' + num(+v.l0, 1) + ' − ' + num(+v.l1, 1) + ') ÷ ' + num(+v.l0, 1) + ' × 100 = ' + num(c, 1) + '%' }],
+      notes: ['Clearance سالب معناها اللاكتات زاد.'],
+      refs: ['Nguyen HB, et al. Crit Care Med. 2004;32:1637–1642.']
+    };
+  }
+});
+
+};
+__mods["tubes"] = function(module, exports, require) {
+/* Tubes: tidal volume, ETT size, NG length. */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+var SEX = ['ذكر (male)', 'أنثى (female)'];
+
+N.reg({
+  id: 'vt', group: 'tubes',
+  title: 'Tidal volume (6–8 mL/kg)',
+  sub: 'حجم النفس حسب الوزن',
+  refs: [
+    'ARDSNet / ARMA trial: Brower RG, Matthay MA, Morris A, et al. Ventilation with lower tidal volumes as compared with traditional tidal volumes for acute lung injury and the acute respiratory distress syndrome. N Engl J Med. 2000;342(18):1301–1308 — 6 mL/kg من الوزن المتوقع (PBW).',
+    'Devine BJ. Drug Intell Clin Pharm. 1974;8:650–655 — معادلة الوزن المثالي.'
+  ],
+  fields: [
+    { key: 'mode', label: 'المريض', unit: '', type: 'choice', req: true, choices: ['بالغ (IBW من الطول)', 'طفل/حديث (الوزن الفعلي)'] },
+    { key: 'wt', label: 'الوزن الفعلي', unit: 'kg', type: 'num', min: 0.3, max: 300, req: true },
+    { key: 'h', label: 'الطول (للبالغ)', unit: 'cm', type: 'num', min: 30, max: 230, req: true },
+    { key: 'sex', label: 'النوع', unit: '', type: 'choice', req: true, choices: SEX }
+  ],
+  run: function (v) {
+    var adult = String(v.mode).indexOf('بالغ') >= 0;
+    var base, label;
+    if (adult) {
+      var inch = (+v.h) / 2.54, f = String(v.sex).indexOf('أنثى') >= 0;
+      base = (f ? 45.5 : 50) + 2.3 * (inch - 60);
+      label = 'PBW (Devine) من الطول ' + num(+v.h, 0) + ' سم = ' + num(base, 1) + ' kg';
+    } else {
+      base = +v.wt;
+      label = 'الوزن الفعلي = ' + num(base, 1) + ' kg';
+    }
+    return {
+      head: 'VT = ' + num(base * 6, 0) + '–' + num(base * 8, 0) + ' mL (6–8 mL/kg)',
+      steps: [
+        { t: '١. الوزن المستخدم', d: label },
+        { t: '٢. المدى', d: '6 mL/kg = ' + num(base * 6, 0) + ' mL، 7 = ' + num(base * 7, 0) + ' mL، 8 = ' + num(base * 8, 0) + ' mL' },
+        { t: '٣. حسب ARDSNet', d: 'في ARDS ابدأ 6 mL/kg من الـPBW وعدّل حسب الـplateau pressure (هدف أقل من 30 cmH2O)' }
+      ],
+      notes: ['الوزن المستخدم في البالغين هو الوزن المتوقع من الطول (PBW) مش الوزن على السرير — ده اللي ARDSNet بتقول عليه.'],
+      refs: ['Brower RG, et al. N Engl J Med. 2000;342:1301–1308.']
+    };
+  }
+});
+
+N.reg({
+  id: 'ett', group: 'tubes',
+  title: 'مقاس الأنبوبة (ETT size)',
+  sub: 'cuffed / uncuffed حسب العمر',
+  refs: [
+    'Advanced Paediatric Life Support (APLS), 6th ed. Wiley-Blackwell — معادلة العمر للأنبوبة غير المنفوخة: (العمر ÷ 4) + 4.',
+    'American Heart Association. Pediatric Advanced Life Support (PALS) 2020, Circulation. 2020;142(16_suppl_2) — المقاسات حسب العمر والوزن.',
+    'American Academy of Pediatrics. Neonatal Resuscitation Program (NRP), 8th ed. — مقاسات حديثي الولادة حسب الوزن.'
+  ],
+  fields: [
+    { key: 'age', label: 'العمر', unit: 'سنة (اكتب 0 لحديث الولادة)', type: 'num', min: 0, max: 18, req: true },
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 100, req: true },
+    { key: 'type', label: 'نوع الأنبوبة', unit: '', type: 'choice', req: true, choices: ['uncuffed', 'cuffed'] }
+  ],
+  run: function (v) {
+    var age = +v.age, wt = +v.wt, cuffed = String(v.type) === 'cuffed';
+    var size, how, depth;
+    if (age < 1) {
+      size = wt < 1 ? 2.5 : wt < 2 ? 3.0 : wt < 3 ? 3.5 : (cuffed ? 3.5 : 4.0);
+      how = 'حديث ولادة/رضيع: المقاس من الوزن (' + num(wt, 1) + ' kg) — NRP: أقل من 1 kg = 2.5، 1–2 kg = 3.0، 2–3 kg = 3.5، أكبر من 3 kg = 3.5–4.0.';
+      depth = 'العمق: 3 × المقاس = ' + num(size * 3, 1) + ' سم عند الشفة، أو NRP: 6 + الوزن = ' + num(6 + wt, 1) + ' سم';
+    } else {
+      size = cuffed ? age / 4 + 3.5 : age / 4 + 4;
+      size = Math.round(size * 2) / 2;
+      how = 'المعادلة (' + (cuffed ? 'cuffed' : 'uncuffed') + '): ' + num(age, 1) + ' ÷ 4 + ' + (cuffed ? '3.5' : '4') + ' = ' + num(cuffed ? age / 4 + 3.5 : age / 4 + 4, 2) + ' → ' + num(size, 1);
+      depth = 'العمق (شفه): 3 × المقاس = ' + num(size * 3, 1) + ' سم';
+    }
+    return {
+      head: 'ETT داخلي = ' + num(size, 1) + ' mm (' + (cuffed ? 'cuffed' : 'uncuffed') + ')',
+      steps: [
+        { t: '١. المقاس', d: how },
+        { t: '٢. العمق', d: depth }
+      ],
+      notes: [
+        'الأنبوبة الـcuffed أصغر بنصف مقاس من الـuncuffed في نفس العمر.',
+        'المعادلة دي تقدير — دايمًا جهّز مقاس أكبر ومقاس أصغر، والتأكيد بالسمع والأشعة.',
+        'في حديثي الولادة الـcuffed مش مستخدمة على نطاق واسع؛ بروتوكول الوحدة هو المرجع.'
+      ],
+      refs: ['APLS 6th ed.', 'AHA PALS 2020, Circulation 2020;142(16_suppl_2).', 'NRP 8th ed.']
+    };
+  }
+});
+
+N.reg({
+  id: 'ng', group: 'tubes',
+  title: 'طول أنبوبة المعدة (NG length)',
+  sub: 'NEMU / تقدير بالعمر',
+  refs: [
+    'Hockenberry MJ, Wilson D. Wong\'s Essentials of Pediatric Nursing, 11th ed. Elsevier — تقدير طول الأنبوبة بالعمر (العمر ÷ 2 + 10 سم).',
+    'قياس NEMU (الأنف – الأذن – منتصف السرة) هو الطريقة المعتمدة عملياً في الأطفال وحديثي الولادة.'
+  ],
+  fields: [
+    { key: 'age', label: 'العمر', unit: 'سنة (0 لحديث الولادة)', type: 'num', min: 0, max: 18, req: true },
+    { key: 'nemu', label: 'لو قست NEMU', unit: 'سم', type: 'num', min: 5, max: 120, req: false }
+  ],
+  run: function (v) {
+    var age = +v.age, est = age / 2 + 10;
+    var steps = [{ t: '١. التقدير بالعمر', d: 'الطول ≈ (' + num(age, 1) + ' ÷ 2) + 10 = ' + num(est, 1) + ' سم' }];
+    var head = 'تقدير الطول = ' + num(est, 1) + ' سم';
+    if (v.nemu) {
+      head = 'الطول = ' + num(+v.nemu, 0) + ' سم (قياس NEMU)';
+      steps.push({ t: '٢. القياس', d: 'NEMU المقاس = ' + num(+v.nemu, 0) + ' سم — ده اللي بيتعتمد عليه، والتقدير بالعمر (' + num(est, 1) + ' سم) للتحقق بس' });
+    }
+    return {
+      head: head, steps: steps,
+      notes: [
+        'التقدير بالعمر للتحقق السريع بس. القياس من الأنف للأذن لمنتصف السرة (NEMU) هو المعتمد.',
+        'في حديثي الولادة والعمر أقل من سنة، مفيش معادلة موثوقة بالعمر — القياس إلزامي.'
+      ],
+      refs: ['Wong\'s Essentials of Pediatric Nursing, 11th ed.']
+    };
+  }
+});
+
+};
+__mods["scores"] = function(module, exports, require) {
+/* Scores part 1: consciousness, newborn, early warning, sepsis. */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+
+var R_TEA = 'Teasdale G, Jennett B. Assessment of coma and impaired consciousness: a practical scale. Lancet. 1974;2(7872):81–84 — Glasgow Coma Scale الأصلية.';
+var R_REI = 'Reilly PL, Simpson DA, Sprod R, Thomas L. Assessing the conscious level in infants and young children: a paediatric version of the Glasgow Coma Scale. Childs Nerv Syst. 1988;4(1):30–33 — نسخة الأطفال.';
+var R_APG = 'Apgar V. A proposal for a new method of evaluation of the newborn infant. Curr Res Anesth Analg. 1953;32(4):260–267.';
+var R_NEWS = 'Royal College of Physicians. National Early Warning Score (NEWS) 2: Standardising the assessment of acute-illness severity in the NHS. London: RCP; 2017.';
+var R_QSOFA = 'Singer M, Deutschman CS, Seymour CW, et al. The Third International Consensus Definitions for Sepsis and Septic Shock (Sepsis-3). JAMA. 2016;315(8):801–810.';
+var R_SIRS = 'Bone RC, Balk RA, Cerra FB, et al. Definitions for sepsis and organ failure and guidelines for the use of innovative therapies in sepsis (ACCP/SCCM). Chest. 1992;101(6):1644–1655.';
+
+N.reg({
+  id: 'gcs', group: 'scores',
+  title: 'GCS (بالغ)',
+  sub: 'Glasgow Coma Scale 3–15',
+  refs: [R_TEA],
+  fields: [
+    { key: 'eye', label: 'Eye opening', unit: '', type: 'choice', req: true, choices: ['4 — تلقائي', '3 — على الصوت', '2 — على الألم', '1 — مفيش'] },
+    { key: 'verbal', label: 'Verbal', unit: '', type: 'choice', req: true, choices: ['5 — متوجه', '4 — مرتبك', '3 — كلام غير مناسب', '2 — أصوات غير مفهومة', '1 — مفيش'] },
+    { key: 'motor', label: 'Motor', unit: '', type: 'choice', req: true, choices: ['6 — بينفذ الأوامر', '5 — بيبعد الألم', '4 — انسحاب من الألم', '3 — flexion غير طبيعي', '2 — extension', '1 — مفيش'] },
+    { key: 'intub', label: 'متنبب؟', unit: '', type: 'choice', req: true, choices: ['لا', 'نعم'] }
+  ],
+  run: function (v) {
+    var e = parseInt(v.eye, 10), ver = parseInt(v.verbal, 10), m = parseInt(v.motor, 10);
+    var intub = String(v.intub).indexOf('نعم') >= 0;
+    var total = e + m + (intub ? 0 : ver);
+    var max = intub ? 10 : 15;
+    var sev = intub ? 'متنبب: النتيجة من ' + max + '، وV بتتسجل 1T' :
+      total <= 8 ? 'severe (8 أو أقل)' : total <= 12 ? 'moderate (9–12)' : 'mild (13–15)';
+    return {
+      head: 'GCS = ' + total + (intub ? 'T' : '') + ' / ' + max + ' — ' + sev,
+      steps: [
+        { t: '١. المكونات', d: 'E' + e + ' + V' + (intub ? '1T' : ver) + ' + M' + m },
+        { t: '٢. المجموع', d: e + (intub ? 0 : ver) + m + ' من ' + max }
+      ],
+      notes: intub
+        ? ['المريض متنبب: V بتتسجل 1T والنتيجة من 10، فمينفعش تقارنها بمقياس الـ15 في القرارات.', 'سجّل المكونات (E3 V1T M5) مش المجموع بس.']
+        : ['GCS 8 أو أقل معناها فكر في تأمين مجرى الهواء — القرار للطبيب.', 'سجّل المكونات (E4 V5 M6) مش المجموع بس، لأن نفس المجموع ممكن ييجي من تركيبات مختلفة.'],
+      refs: [R_TEA]
+    };
+  }
+});
+
+N.reg({
+  id: 'gcsp', group: 'scores',
+  title: 'GCS (أطفال)',
+  sub: 'Paediatric GCS',
+  refs: [R_REI, R_TEA],
+  fields: [
+    { key: 'eye', label: 'Eye opening', unit: '', type: 'choice', req: true, choices: ['4 — تلقائي', '3 — على الصوت', '2 — على الألم', '1 — مفيش'] },
+    { key: 'verbal', label: 'Verbal ( paediatric )', unit: '', type: 'choice', req: true, choices: ['5 — أصوات/مناغاة مناسبة للعمر', '4 — بيعيط بس بيهدى', '3 — بيعيط بشكل غير مناسب', '2 — متململ، بيأن من الألم', '1 — مفيش'] },
+    { key: 'motor', label: 'Motor', unit: '', type: 'choice', req: true, choices: ['6 — حركة تلقائية مناسبة للعمر', '5 — بيبعد الألم', '4 — انسحاب من الألم', '3 — flexion غير طبيعي', '2 — extension', '1 — مفيش'] }
+  ],
+  run: function (v) {
+    var e = parseInt(v.eye, 10), ver = parseInt(v.verbal, 10), m = parseInt(v.motor, 10);
+    var total = e + ver + m;
+    var sev = total <= 8 ? 'severe' : total <= 12 ? 'moderate' : 'mild';
+    return {
+      head: 'Paediatric GCS = ' + total + ' / 15 — ' + sev,
+      steps: [{ t: '١. المكونات', d: 'E' + e + ' + V' + ver + ' + M' + m + ' = ' + total }],
+      notes: ['الوصف اللفظي بيتغيّر مع العمر (قبل الكلام: المناغاة والبكاء بدل الكلمات). استخدم الوصف المناسب لعمر الطفل.', 'قبل سنة واحدة الأرقام أقل موثوقية — قارن بخط الأساس للطفل.'],
+      refs: [R_REI]
+    };
+  }
+});
+
+N.reg({
+  id: 'apgar', group: 'scores',
+  title: 'Apgar',
+  sub: 'تقييم حديث الولادة 0–10',
+  refs: [R_APG],
+  fields: [
+    { key: 'a', label: 'Appearance (اللون)', unit: '', type: 'choice', req: true, choices: ['2 — وردي كامل', '1 — الجسم وردي والأطراف زرقاء', '0 — أزرق/شاحب كامل'] },
+    { key: 'p', label: 'Pulse (النبض)', unit: '', type: 'choice', req: true, choices: ['2 — أكثر من 100', '1 — أقل من 100', '0 — مفيش'] },
+    { key: 'g', label: 'Grimace (الاستجابة)', unit: '', type: 'choice', req: true, choices: ['2 — بكاء/سعال/عطس', '1 — تكشيرة أو بكاء ضعيف', '0 — مفيش استجابة'] },
+    { key: 'act', label: 'Activity (التوتر العضلي)', unit: '', type: 'choice', req: true, choices: ['2 — حركة نشطة مثنية', '1 — بعض الثني', '0 — مرتخي'] },
+    { key: 'r', label: 'Respiration', unit: '', type: 'choice', req: true, choices: ['2 — بكاء قوي وتنفس منتظم', '1 — تنفس غير منتظم أو بكاء ضعيف', '0 — مفيش تنفس'] }
+  ],
+  run: function (v) {
+    var a = parseInt(v.a, 10), p = parseInt(v.p, 10), g = parseInt(v.g, 10), act = parseInt(v.act, 10), r = parseInt(v.r, 10);
+    var t = a + p + g + act + r;
+    var sev = t >= 7 ? 'مطمئن (7–10)' : t >= 4 ? 'متوسط الانخفاض (4–6)' : 'منخفض (0–3)';
+    return {
+      head: 'Apgar = ' + t + ' / 10 — ' + sev,
+      steps: [{ t: '١. المكونات', d: 'Appearance ' + a + ' + Pulse ' + p + ' + Grimace ' + g + ' + Activity ' + act + ' + Respiration ' + r + ' = ' + t }],
+      notes: ['الـApgar بيتسجل عند دقيقة و5 دقايق (وكل 5 دقايق بعدها لو أقل من 7). الرقم لوحده مش بيحدد الإنعاش — القرار سريري.'],
+      refs: [R_APG]
+    };
+  }
+});
+
+N.reg({
+  id: 'news2', group: 'scores',
+  title: 'NEWS2',
+  sub: 'National Early Warning Score 2',
+  refs: [R_NEWS],
+  fields: [
+    { key: 'rr', label: 'معدل التنفس', unit: '/min', type: 'num', min: 4, max: 60, req: true },
+    { key: 'spo2', label: 'SpO2 (Scale 1)', unit: '%', type: 'num', min: 50, max: 100, req: true },
+    { key: 'o2', label: 'على أكسجين؟', unit: '', type: 'choice', req: true, choices: ['هوا (Air)', 'أكسجين'] },
+    { key: 'sbp', label: 'Systolic BP', unit: 'mmHg', type: 'num', min: 40, max: 300, req: true },
+    { key: 'hr', label: 'النبض', unit: '/min', type: 'num', min: 20, max: 250, req: true },
+    { key: 'loc', label: 'الوعي', unit: '', type: 'choice', req: true, choices: ['Alert (واعي)', 'CVPU (مش واعي تماماً)'] },
+    { key: 'temp', label: 'الحرارة', unit: '°C', type: 'num', min: 30, max: 43, req: true }
+  ],
+  run: function (v) {
+    var rr = +v.rr, spo2 = +v.spo2, sbp = +v.sbp, hr = +v.hr, temp = +v.temp;
+    var s1 = rr <= 8 ? 3 : rr <= 11 ? 1 : rr <= 20 ? 0 : rr <= 24 ? 2 : 3;
+    var s2 = spo2 >= 96 ? 0 : spo2 >= 94 ? 1 : spo2 >= 92 ? 2 : 3;
+    var s3 = String(v.o2).indexOf('أكسجين') >= 0 ? 2 : 0;
+    var s4 = sbp <= 90 ? 3 : sbp <= 100 ? 2 : sbp <= 110 ? 1 : sbp <= 219 ? 0 : 3;
+    var s5 = hr <= 40 ? 3 : hr <= 50 ? 1 : hr <= 90 ? 0 : hr <= 110 ? 1 : hr <= 130 ? 2 : 3;
+    var s6 = String(v.loc).indexOf('Alert') >= 0 ? 0 : 3;
+    var s7 = temp <= 35.0 ? 3 : temp <= 36.0 ? 1 : temp <= 38.0 ? 0 : temp <= 39.0 ? 1 : 2;
+    var total = s1 + s2 + s3 + s4 + s5 + s6 + s7;
+    var maxSingle = Math.max(s1, s2, s3, s4, s5, s6, s7);
+    var band = total >= 7 ? 'خطر عالي — تقييم عاجل من فريق الطوارئ' :
+               total >= 5 ? 'خطر متوسط — مراجعة طبيب عاجلة' :
+               maxSingle === 3 ? 'خطر منخفض-متوسط — مراجعة طبيب الجناح' : 'خطر منخفض — متابعة روتينية';
+    return {
+      head: 'NEWS2 = ' + total + ' — ' + band,
+      steps: [
+        { t: '١. النقاط', d: 'RR ' + s1 + '، SpO2 ' + s2 + '، O2 ' + s3 + '، SBP ' + s4 + '، HR ' + s5 + '، وعي ' + s6 + '، حرارة ' + s7 },
+        { t: '٢. المجموع', d: s1 + ' + ' + s2 + ' + ' + s3 + ' + ' + s4 + ' + ' + s5 + ' + ' + s6 + ' + ' + s7 + ' = ' + total + ' (من 20)، وأعلى بند لوحده = ' + maxSingle }
+      ],
+      notes: ['دي Scale 1 للـSpO2 (الافتراضية). Scale 2 للحالات اللي الهدف فيها 88–92% زي COPD — لازم تختارها من الجدول الأصلي مش من البوت.', 'شرائح NEWS2 دي للبالغين؛ الأطفال ليهم PEWS.'],
+      refs: [R_NEWS]
+    };
+  }
+});
+
+N.reg({
+  id: 'qsofa', group: 'scores',
+  title: 'qSOFA',
+  sub: 'quick SOFA (Sepsis-3)',
+  refs: [R_QSOFA],
+  fields: [
+    { key: 'rr', label: 'معدل التنفس', unit: '/min', type: 'num', min: 4, max: 60, req: true },
+    { key: 'sbp', label: 'Systolic BP', unit: 'mmHg', type: 'num', min: 40, max: 300, req: true },
+    { key: 'gcs', label: 'GCS', unit: '', type: 'num', min: 3, max: 15, req: true }
+  ],
+  run: function (v) {
+    var a = (+v.rr) >= 22 ? 1 : 0, b = (+v.sbp) <= 100 ? 1 : 0, c = (+v.gcs) < 15 ? 1 : 0;
+    var t = a + b + c;
+    return {
+      head: 'qSOFA = ' + t + ' / 3 — ' + (t >= 2 ? 'خطر وفاة أعلى، راجع احتمال sepsis' : 'أقل من 2'),
+      steps: [{ t: '١. البنود', d: 'RR ≥22: ' + a + '، SBP ≤100: ' + b + '، GCS <15: ' + c + ' → ' + t }],
+      notes: ['qSOFA أداة تنبيه سريعة مش تشخيص. Sepsis-3 بتشترط عدوى مشتبهة + SOFA ≥2.', 'qSOFA مش معتمدة للأطفال.'],
+      refs: [R_QSOFA]
+    };
+  }
+});
+
+N.reg({
+  id: 'sirs', group: 'scores',
+  title: 'SIRS',
+  sub: '4 معايير، 2 أو أكتر = SIRS',
+  refs: [R_SIRS],
+  fields: [
+    { key: 'temp', label: 'الحرارة', unit: '°C', type: 'num', min: 30, max: 43, req: true },
+    { key: 'hr', label: 'النبض', unit: '/min', type: 'num', min: 20, max: 250, req: true },
+    { key: 'rr', label: 'معدل التنفس', unit: '/min', type: 'num', min: 4, max: 70, req: true },
+    { key: 'wbc', label: 'WBC', unit: '×10³/µL', type: 'num', min: 0.1, max: 100, req: true }
+  ],
+  run: function (v) {
+    var a = ((+v.temp) > 38 || (+v.temp) < 36) ? 1 : 0;
+    var b = (+v.hr) > 90 ? 1 : 0;
+    var c = (+v.rr) > 20 ? 1 : 0;
+    var d = ((+v.wbc) > 12 || (+v.wbc) < 4) ? 1 : 0;
+    var t = a + b + c + d;
+    return {
+      head: 'SIRS = ' + t + ' / 4 — ' + (t >= 2 ? 'SIRS إيجابي' : 'SIRS سلبي'),
+      steps: [{ t: '١. البنود', d: 'حرارة >38 أو <36: ' + a + '، نبض >90: ' + b + '، تنفس >20: ' + c + '، WBC >12 أو <4: ' + d + ' → ' + t }],
+      notes: ['SIRS اتشالت من تعريف sepsis الحالي (Sepsis-3) لكن لسه مستخدمة في بروتوكولات كتير ومفيدة كتنبيه.'],
+      refs: [R_SIRS]
+    };
+  }
+});
+
+};
+__mods["scores2"] = function(module, exports, require) {
+/* Scores part 2: pressure injury, falls, pain, delirium. */
+'use strict';
+var N = require('./core.js');
+
+var R_BRA = 'Bergstrom N, Braden BJ, Laguzza A, Holman V. The Braden Scale for predicting pressure sore risk. Nurs Res. 1987;36(4):205–210.';
+var R_MOR = 'Morse JM, Morse RM, Tylko SJ. Development of a scale to identify the fall-prone patient. Can J Aging. 1989;8(4):366–377.';
+var R_FLA = 'Merkel SI, Voepel-Lewis T, Shayevitz JR, Malviya S. The FLACC: a behavioral scale for scoring postoperative pain in young children. Pediatr Nurs. 1997;23(3):293–297.';
+var R_CPO = 'Gélinas C, Fillion L, Puntillo KA, Viens C, Fortier M. Validation of the Critical-Care Pain Observation Tool in adult patients. Am J Crit Care. 2006;15(4):420–427.';
+var R_CAM = 'Ely EW, Inouye SK, Bernard GR, et al. Delirium in mechanically ventilated patients: validity and reliability of the Confusion Assessment Method for the intensive care unit (CAM-ICU). JAMA. 2001;286(21):2703–2710.';
+
+function pick(v, keys, dflt) { var s = 0; keys.forEach(function (k) { s += parseInt(v[k], 10) || 0; }); return s; }
+
+N.reg({
+  id: 'braden', group: 'scores',
+  title: 'Braden',
+  sub: 'خطر قرح الفراش 6–23',
+  refs: [R_BRA],
+  fields: [
+    { key: 's1', label: 'Sensory perception', unit: '', type: 'choice', req: true, choices: ['4 — سليم', '3 — محدود بسيط', '2 — محدود جداً', '1 — غائب تماماً'] },
+    { key: 's2', label: 'Moisture (الرطوبة)', unit: '', type: 'choice', req: true, choices: ['4 — نادراً', '3 — أحياناً', '2 — غالباً', '1 — دايماً'] },
+    { key: 's3', label: 'Activity (الحركة)', unit: '', type: 'choice', req: true, choices: ['4 — بيتحرك كتير', '3 — بيتحرك أحياناً', '2 — كرسي', '1 — سرير'] },
+    { key: 's4', label: 'Mobility (القدرة على التغيير)', unit: '', type: 'choice', req: true, choices: ['4 — كامل', '3 — بسيط', '2 — محدود جداً', '1 — ثابت'] },
+    { key: 's5', label: 'Nutrition', unit: '', type: 'choice', req: true, choices: ['4 — ممتاز', '3 — كافي', '2 — غير كافي', '1 — سيء جداً'] },
+    { key: 's6', label: 'Friction & shear', unit: '', type: 'choice', req: true, choices: ['3 — مفيش مشكلة', '2 — مشكلة بسيطة', '1 — مشكلة'] }
+  ],
+  run: function (v) {
+    var t = pick(v, ['s1', 's2', 's3', 's4', 's5', 's6']);
+    var risk = t <= 9 ? 'خطر عالي جداً' : t <= 12 ? 'خطر عالي' : t <= 14 ? 'خطر متوسط' : t <= 18 ? 'خطر بسيط' : 'مفيش خطر واضح';
+    return {
+      head: 'Braden = ' + t + ' / 23 — ' + risk,
+      steps: [{ t: '١. المجموع', d: 'المجموع من 6 بنود = ' + t + ' (كل ما الرقم أقل، الخطر أعلى)' }],
+      notes: ['شرائح الخطر دي من Bergstrom 1987؛ بعض المستشفيات بتستخدم شرائح مختلفة — بروتوكول الوحدة أولى.'],
+      refs: [R_BRA]
+    };
+  }
+});
+
+N.reg({
+  id: 'morse', group: 'scores',
+  title: 'Morse (خطر السقوط)',
+  sub: '0–125',
+  refs: [R_MOR],
+  fields: [
+    { key: 'm1', label: 'تاريخ سقوط سابق', unit: '', type: 'choice', req: true, choices: ['0 — لا', '25 — نعم'] },
+    { key: 'm2', label: 'تشخيص ثانوي', unit: '', type: 'choice', req: true, choices: ['0 — لا', '15 — نعم'] },
+    { key: 'm3', label: 'وسيلة مساعدة', unit: '', type: 'choice', req: true, choices: ['0 — مفيش / سرير', '15 — عكاز أو walker', '30 — بيتسند على الأثاث'] },
+    { key: 'm4', label: 'خط وريدي / heparin lock', unit: '', type: 'choice', req: true, choices: ['0 — لا', '20 — نعم'] },
+    { key: 'm5', label: 'المشي (Gait)', unit: '', type: 'choice', req: true, choices: ['0 — طبيعي', '10 — ضعيف', '20 — غير قادر'] },
+    { key: 'm6', label: 'الحالة الذهنية', unit: '', type: 'choice', req: true, choices: ['0 — واعي بالمشكلة', '15 — بينسى أو بيبالغ في قدرته'] }
+  ],
+  run: function (v) {
+    var t = pick(v, ['m1', 'm2', 'm3', 'm4', 'm5', 'm6']);
+    var risk = t >= 45 ? 'خطر عالي (45+)' : t >= 25 ? 'خطر متوسط (25–44)' : 'خطر منخفض (0–24)';
+    return {
+      head: 'Morse = ' + t + ' — ' + risk,
+      steps: [{ t: '١. المجموع', d: 'مجموع البنود = ' + t + ' من 125' }],
+      refs: [R_MOR]
+    };
+  }
+});
+
+N.reg({
+  id: 'flacc', group: 'scores',
+  title: 'FLACC (ألم الأطفال)',
+  sub: '0–10',
+  refs: [R_FLA],
+  fields: [
+    { key: 'f', label: 'Face', unit: '', type: 'choice', req: true, choices: ['0 — ملامح عادية', '1 — تكشيرة أحياناً', '2 — تكشيرة مستمرة'] },
+    { key: 'l', label: 'Legs', unit: '', type: 'choice', req: true, choices: ['0 — عادية', '1 — متململ', '2 — بيرفس أو مشدود'] },
+    { key: 'a', label: 'Activity', unit: '', type: 'choice', req: true, choices: ['0 — طبيعي', '1 — متململ', '2 — متصلب'] },
+    { key: 'c', label: 'Cry', unit: '', type: 'choice', req: true, choices: ['0 — مفيش', '1 — أنين', '2 — بكاء مستمر'] },
+    { key: 's', label: 'Consolability', unit: '', type: 'choice', req: true, choices: ['0 — مرتاح', '1 — بيهدى بالكلام', '2 — صعب يهدى'] }
+  ],
+  run: function (v) {
+    var t = pick(v, ['f', 'l', 'a', 'c', 's']);
+    var sev = t <= 3 ? 'مفيش ألم أو بسيط' : t <= 6 ? 'ألم متوسط' : 'ألم شديد';
+    return {
+      head: 'FLACC = ' + t + ' / 10 — ' + sev,
+      steps: [{ t: '١. المجموع', d: 'F + L + A + C + S = ' + t }],
+      notes: ['FLACC للأطفال من شهرين لـ7 سنين أو اللي مش قادرين يوصفوا الألم.'],
+      refs: [R_FLA]
+    };
+  }
+});
+
+N.reg({
+  id: 'cpot', group: 'scores',
+  title: 'CPOT (ألم في العناية)',
+  sub: '0–8',
+  refs: [R_CPO],
+  fields: [
+    { key: 'f', label: 'Facial expression', unit: '', type: 'choice', req: true, choices: ['0 — مسترخي', '1 — مشدود', '2 — تكشيرة'] },
+    { key: 'b', label: 'Body movements', unit: '', type: 'choice', req: true, choices: ['0 — مفيش حركة أو طبيعية', '1 — حماية/حركة بطيئة', '2 — مشدود/متصلب'] },
+    { key: 'm', label: 'Muscle tension', unit: '', type: 'choice', req: true, choices: ['0 — مسترخي', '1 — توتر بسيط', '2 — توتر شديد'] },
+    { key: 'c', label: 'Compliance مع الفنتليتور', unit: '', type: 'choice', req: true, choices: ['0 — بيتقبل', '1 — بيكح بس بيتقبل', '2 — بيحارب الفنتليتور'] }
+  ],
+  run: function (v) {
+    var t = pick(v, ['f', 'b', 'm', 'c']);
+    return {
+      head: 'CPOT = ' + t + ' / 8 — ' + (t > 2 ? 'ألم محتمل، راجع الخطة' : 'مفيش ألم واضح'),
+      steps: [{ t: '١. المجموع', d: 'F + B + M + C = ' + t + ' (أكبر من 2 يعتبر ألم)' }],
+      notes: ['البند الرابع بيتغيّر: Compliance لو متنبب، أو Vocalization لو مش متنبب — البوت بيستخدم Compliance.'],
+      refs: [R_CPO]
+    };
+  }
+});
+
+N.reg({
+  id: 'cam', group: 'scores',
+  title: 'CAM-ICU (Delirium)',
+  sub: '4 خصائص',
+  refs: [R_CAM],
+  fields: [
+    { key: 'f1', label: '1. بداية حادة أو تغيّر متذبذب', unit: '', type: 'choice', req: true, choices: ['لا', 'نعم'] },
+    { key: 'f2', label: '2. عدم الانتباه (inattention)', unit: '', type: 'choice', req: true, choices: ['لا', 'نعم'] },
+    { key: 'f3', label: '3. تغيّر مستوى الوعي (RASS ≠ 0)', unit: '', type: 'choice', req: true, choices: ['لا', 'نعم'] },
+    { key: 'f4', label: '4. تفكير غير منظم', unit: '', type: 'choice', req: true, choices: ['لا', 'نعم'] }
+  ],
+  run: function (v) {
+    var y = function (k) { return String(v[k]).indexOf('نعم') >= 0 ? 1 : 0; };
+    var f1 = y('f1'), f2 = y('f2'), f3 = y('f3'), f4 = y('f4');
+    var pos = f1 && f2 && (f3 || f4);
+    return {
+      head: 'CAM-ICU: ' + (pos ? 'إيجابي — delirium محتمل' : 'سلبي'),
+      steps: [{ t: '١. القاعدة', d: 'إيجابي لو (1 و2) + (3 أو 4). عندك: 1=' + f1 + '، 2=' + f2 + '، 3=' + f3 + '، 4=' + f4 + ' → ' + (pos ? 'إيجابي' : 'سلبي') }],
+      notes: ['لازم تقييم RASS الأول. لو المريض غايب عن الوعي تماماً (RASS −4/−5) مينفعش تعمل CAM-ICU.'],
+      refs: [R_CAM]
+    };
+  }
+});
+
+};
+__mods["emerg"] = function(module, exports, require) {
+/* Emergency and ICU. */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+
+N.reg({
+  id: 'defib', group: 'emerg',
+  title: 'طاقة الصدمة (Defibrillation)',
+  sub: 'J/kg — paediatric / adult',
+  refs: [
+    'Panchal AR, Bartos JA, Cabañas JG, et al. Part 3: Adult Basic and Advanced Life Support: 2020 American Heart Association Guidelines. Circulation. 2020;142(16_suppl_2):S366–S468 — البالغين: 120–200 J biphasic حسب الشركة، 360 J monophasic.',
+    'Topjian AA, Raymond TT, Atkins D, et al. Part 4: Pediatric Basic and Advanced Life Support: 2020 AHA Guidelines. Circulation. 2021;143(2):e3–e42 — الأطفال: 2 J/kg أول صدمة، 4 J/kg بعدها، وأقصى 10 J/kg أو جرعة البالغ.'
+  ],
+  fields: [
+    { key: 'mode', label: 'المريض', unit: '', type: 'choice', req: true, choices: ['طفل (paediatric)', 'بالغ (adult)'] },
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.4, max: 250, req: true }
+  ],
+  run: function (v) {
+    var p = String(v.mode).indexOf('طفل') >= 0, w = +v.wt;
+    if (p) {
+      return {
+        head: 'الأولى = ' + num(w * 2, 0) + ' J، التانية = ' + num(w * 4, 0) + ' J',
+        steps: [
+          { t: '١. الصدمة الأولى', d: '2 J/kg × ' + num(w, 1) + ' kg = ' + num(w * 2, 0) + ' J' },
+          { t: '٢. الصدمات بعد كده', d: '4 J/kg × ' + num(w, 1) + ' kg = ' + num(w * 4, 0) + ' J' },
+          { t: '٣. السقف', d: 'أقصى 10 J/kg = ' + num(w * 10, 0) + ' J، أو جرعة البالغ لو أقل' }
+        ],
+        notes: ['حسب AHA 2020 (PALS). استخدم أقل طاقة كافية ونظّم الشحنات على الأجهزة المتوفرة.'],
+        refs: ['Topjian AA, et al. Circulation. 2021;143:e3–e42 (AHA PALS 2020).']
+      };
+    }
+    return {
+      head: 'Biphasic 120–200 J (حسب الشركة) — Monophasic 360 J',
+      steps: [
+        { t: '١. النوع', d: 'لو الجهاز biphasic: استخدم المدى اللي الشركة المصنّعة بتوصي به (120–200 J) — كل جهاز ليه طاقته.' },
+        { t: '٢. Monophasic', d: '360 J لكل صدمة.' }
+      ],
+      notes: ['الوزن مش مستخدم في البالغين؛ الطاقة على الجهاز مش على الوزن.'],
+      refs: ['Panchal AR, et al. Circulation. 2020;142(16_suppl_2):S366–S468.']
+    };
+  }
+});
+
+N.reg({
+  id: 'transfuse', group: 'emerg',
+  title: 'حجم الدم المطلوب نقله',
+  sub: 'PRBC 10–15 mL/kg',
+  refs: ['New HV, Berryman J, Bolton-Maggs PHB, et al. Guidelines on transfusion for fetuses, neonates and older children. Br J Haematol. 2016;175(5):784–828 — حجم كرات الدم المرصوص 10–15 mL/kg.'],
+  fields: [{ key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.4, max: 250, req: true }],
+  run: function (v) {
+    var w = +v.wt;
+    return {
+      head: 'PRBC = ' + num(w * 10, 0) + '–' + num(w * 15, 0) + ' mL',
+      steps: [
+        { t: '١. المدى', d: '10 mL/kg = ' + num(w * 10, 0) + ' mL، 15 mL/kg = ' + num(w * 15, 0) + ' mL' },
+        { t: '٢. القرار', d: 'الحجم الفعلي بيعتمد على الهيموجلوبين والحالة السريرية وبروتوكول نقل الدم — الرقم ده مدى عام من الجايدلاين.' }
+      ],
+      notes: ['في نقل الدم لازم تحقق الهوية والزمرة ومراقبة العلامات الحيوية — البوت مش بيدير النقل.'],
+      refs: ['New HV, et al. Br J Haematol. 2016;175:784–828.']
+    };
+  }
+});
+
+N.reg({
+  id: 'parkland', group: 'emerg',
+  title: 'Parkland (الحروق)',
+  sub: '4 mL × kg × %TBSA',
+  refs: [
+    'Baxter CR, Shires T. Physiological response to crystalloid resuscitation of severe burns. Ann N Y Acad Sci. 1968;150(3):874–894 — معادلة Parkland الأصلية.',
+    'ملاحظة مهمة: ATLS (10th ed.) والـABA بيوصوا بالبدء بـ2 mL/kg/% وتعديل المعدل حسب إدرار البول، لأن 4 mL/kg/% بتسبب over-resuscitation في ناس كتير. المعادلة مثيرة للجدل ومش ثابتة.'
+  ],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 1, max: 300, req: true },
+    { key: 'tbsa', label: 'نسبة الحرق', unit: '% TBSA', type: 'num', min: 1, max: 100, req: true },
+    { key: 'hrs', label: 'كم ساعة عدّت من الحرق', unit: 'h', type: 'num', min: 0, max: 48, req: true }
+  ],
+  run: function (v) {
+    var total = 4 * (+v.wt) * (+v.tbsa), first8 = total / 2;
+    var remaining = Math.max(0, 8 - (+v.hrs));
+    var rate = remaining > 0 ? first8 / remaining : total / 2 / 16;
+    return {
+      head: '24 ساعة = ' + num(total, 0) + ' mL — النص الأول ' + num(first8, 0) + ' mL في 8 ساعات',
+      steps: [
+        { t: '١. الحجم الكلي', d: '4 mL × ' + num(+v.wt) + ' kg × ' + num(+v.tbsa, 0) + '% = ' + num(total, 0) + ' mL في 24 ساعة (Ringer\'s lactate)' },
+        { t: '٢. أول 8 ساعات', d: 'نص الحجم = ' + num(first8, 0) + ' mL من وقت الحرق' },
+        { t: '٣. المعدل الحالي', d: remaining > 0 ? 'باقي ' + num(remaining, 1) + ' ساعة من الـ8 → ' + num(rate, 0) + ' mL/hr' : 'الـ8 ساعات خلصت → النص التاني على 16 ساعة = ' + num(rate, 0) + ' mL/hr' }
+      ],
+      notes: ['المعادلة مثيرة للجدل: ATLS والـABA بيبدأوا بـ2 mL/kg/% ويعدّلوا على إدرار البول (هدف 0.5–1 mL/kg/h للبالغ). الرقم ده حساب على الصيغة الأصلية مش توصية.' ],
+      refs: ['Baxter CR, Shires T. Ann N Y Acad Sci. 1968;150:874–894.', 'ATLS, 10th ed. American College of Surgeons.']
+    };
+  }
+});
+
+N.reg({
+  id: 'abl', group: 'emerg',
+  title: 'أقصى فقد دم مسموح (ABL)',
+  sub: 'allowable blood loss',
+  refs: ['Gross JB. Estimating allowable blood loss: corrected for dilution. Anesthesiology. 1983;58(3):277–280.'],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 1, max: 300, req: true },
+    { key: 'grp', label: 'حجم الدم حسب النوع', unit: 'mL/kg', type: 'choice', req: true, choices: ['بالغ ذكر (75)', 'بالغة أنثى (65)', 'طفل (70)', 'حديث ولادة (85)'] },
+    { key: 'h0', label: 'الهيماتوكريت الحالي', unit: '%', type: 'num', min: 10, max: 60, req: true },
+    { key: 'h1', label: 'الهيماتوكريت الأدنى المقبول', unit: '%', type: 'num', min: 10, max: 60, req: true }
+  ],
+  run: function (v) {
+    var f = parseFloat(String(v.grp).replace(/[^\d.]/g, '')) || 70;
+    var ebv = f * (+v.wt);
+    var abl = ebv * ((+v.h0) - (+v.h1)) / (+v.h0);
+    return {
+      head: 'ABL = ' + num(abl, 0) + ' mL',
+      steps: [
+        { t: '١. حجم الدم', d: 'EBV = ' + f + ' mL/kg × ' + num(+v.wt) + ' kg = ' + num(ebv, 0) + ' mL' },
+        { t: '٢. الفقد المسموح', d: 'ABL = EBV × (Hct أول − Hct هدف) ÷ Hct أول = ' + num(ebv, 0) + ' × (' + num(+v.h0, 0) + ' − ' + num(+v.h1, 0) + ') ÷ ' + num(+v.h0, 0) + ' = ' + num(abl, 0) + ' mL' }
+      ],
+      notes: ['الفقد التقديري بيتحسب قبل الجراحة وبعدها بنفس المعادلة مع الهيماتوكريت المحدث.'],
+      refs: ['Gross JB. Anesthesiology. 1983;58:277–280.']
+    };
+  }
+});
+
+N.reg({
+  id: 'qtc', group: 'emerg',
+  title: 'QTc',
+  sub: 'Bazett + Fridericia',
+  refs: [
+    'Bazett HC. An analysis of the time-relations of electrocardiograms. Heart. 1920;7:353–370 — QTc = QT ÷ √RR.',
+    'Fridericia LS. Die Systolendauer im Elektrokardiogramm bei normalen Menschen und bei Herzkranken. Acta Med Scand. 1920;53:469–486 — QTc = QT ÷ ∛RR.',
+    'ملاحظة: معروف إن Bazett بتصحح زيادة (overcorrect) عند النبض العالي وبتقل عند النبض البطيء، فممكن تطلع QTc مرتفع كاذب في التسارع. Fridericia أدق في المدى ده.'
+  ],
+  fields: [
+    { key: 'qt', label: 'QT المقاس', unit: 'ms', type: 'num', min: 150, max: 700, req: true },
+    { key: 'hr', label: 'النبض', unit: '/min', type: 'num', min: 20, max: 220, req: true }
+  ],
+  run: function (v) {
+    var rr = 60 / (+v.hr);
+    var baz = (+v.qt) / Math.sqrt(rr), fri = (+v.qt) / Math.pow(rr, 1 / 3);
+    return {
+      head: 'QTc (Bazett) = ' + num(baz, 0) + ' ms — Fridericia = ' + num(fri, 0) + ' ms',
+      steps: [
+        { t: '١. RR', d: 'RR = 60 ÷ ' + num(+v.hr, 0) + ' = ' + num(rr, 3) + ' ثانية' },
+        { t: '٢. Bazett', d: 'QTc = ' + num(+v.qt, 0) + ' ÷ √' + num(rr, 3) + ' = ' + num(baz, 0) + ' ms' },
+        { t: '٣. Fridericia', d: 'QTc = ' + num(+v.qt, 0) + ' ÷ ∛' + num(rr, 3) + ' = ' + num(fri, 0) + ' ms' }
+      ],
+      notes: ['Bazett هي الشائعة بس بتصحح زيادة مع النبض العالي؛ لو النبض أعلى من 100 خد Fridericia في الحسبان كمان.', 'الحدود المعتادة: QTc أكبر من 450 ms (ذكر) أو 460–470 ms (أنثى) يعتبر مطوّل.'],
+      refs: ['Bazett HC. Heart. 1920;7:353–370.', 'Fridericia LS. Acta Med Scand. 1920;53:469–486.']
+    };
+  }
+});
+
+N.reg({
+  id: 'rsbi', group: 'emerg',
+  title: 'RSBI (فطام الفنتليتور)',
+  sub: 'rapid shallow breathing index',
+  refs: ['Yang KL, Tobin MJ. A prospective study of indexes predicting the outcome of trials of weaning from mechanical ventilation. N Engl J Med. 1991;324(21):1445–1450 — RSBI أقل من 105.'],
+  fields: [
+    { key: 'rr', label: 'معدل التنفس', unit: '/min', type: 'num', min: 1, max: 80, req: true },
+    { key: 'vt', label: 'حجم النفس', unit: 'mL', type: 'num', min: 20, max: 2000, req: true }
+  ],
+  run: function (v) {
+    var r = (+v.rr) / ((+v.vt) / 1000);
+    return {
+      head: 'RSBI = ' + num(r, 0) + ' — ' + (r < 105 ? 'أقل من 105: احتمال نجاح الفطام أعلى' : '105 أو أكتر: احتمال فشل الفطام أعلى'),
+      steps: [{ t: '١. الحساب', d: 'RSBI = RR ÷ VT(L) = ' + num(+v.rr, 0) + ' ÷ ' + num((+v.vt) / 1000, 2) + ' = ' + num(r, 0) + ' breath/min/L' }],
+      notes: ['بيتحسب على تنفس تلقائي (spontaneous) ومش بعد إزالة الفنتليتور كلياً.'],
+      refs: ['Yang KL, Tobin MJ. N Engl J Med. 1991;324:1445–1450.']
+    };
+  }
+});
+
+N.reg({
+  id: 'minvent', group: 'emerg',
+  title: 'Minute ventilation',
+  sub: 'VT × RR',
+  refs: ['West JB. Respiratory Physiology: The Essentials, 10th ed. Wolters Kluwer — minute ventilation = حجم النفس × معدل التنفس.'],
+  fields: [
+    { key: 'vt', label: 'حجم النفس', unit: 'mL', type: 'num', min: 20, max: 2000, req: true },
+    { key: 'rr', label: 'معدل التنفس', unit: '/min', type: 'num', min: 1, max: 80, req: true }
+  ],
+  run: function (v) {
+    var ve = (+v.vt) * (+v.rr) / 1000;
+    return {
+      head: 'Minute ventilation = ' + num(ve, 2) + ' L/min',
+      steps: [{ t: '١. الحساب', d: 'VE = VT × RR = ' + num(+v.vt, 0) + ' mL × ' + num(+v.rr, 0) + ' = ' + num(ve * 1000, 0) + ' mL/min = ' + num(ve, 2) + ' L/min' }],
+      refs: ['West JB. Respiratory Physiology, 10th ed.']
+    };
+  }
+});
+
+N.reg({
+  id: 'cao2', group: 'emerg',
+  title: 'محتوى الأكسجين (CaO2)',
+  sub: 'arterial oxygen content',
+  refs: ['West JB. Respiratory Physiology: The Essentials, 10th ed. — CaO2 = 1.34 × Hb × SaO2 + 0.003 × PaO2.'],
+  fields: [
+    { key: 'hb', label: 'الهيموجلوبين', unit: 'g/dL', type: 'num', min: 2, max: 25, req: true },
+    { key: 'sao2', label: 'SaO2', unit: '%', type: 'num', min: 30, max: 100, req: true },
+    { key: 'pao2', label: 'PaO2', unit: 'mmHg', type: 'num', min: 20, max: 600, req: true }
+  ],
+  run: function (v) {
+    var bound = 1.34 * (+v.hb) * ((+v.sao2) / 100), dis = 0.003 * (+v.pao2);
+    return {
+      head: 'CaO2 = ' + num(bound + dis, 1) + ' mL O2/dL',
+      steps: [
+        { t: '١. المرتبط بالهيموجلوبين', d: '1.34 × ' + num(+v.hb, 1) + ' × ' + num((+v.sao2) / 100, 2) + ' = ' + num(bound, 2) },
+        { t: '٢. المذاب', d: '0.003 × ' + num(+v.pao2, 0) + ' = ' + num(dis, 3) },
+        { t: '٣. المجموع', d: num(bound, 2) + ' + ' + num(dis, 3) + ' = ' + num(bound + dis, 2) + ' mL O2/dL' }
+      ],
+      notes: ['الجزء المذاب صغير جداً — الأكسجين اللي بيتنقل أساساً على الهيموجلوبين، عشان كده الهيموجلوبين هو اللي بيحرك الرقم.'],
+      refs: ['West JB. Respiratory Physiology, 10th ed.']
+    };
+  }
+});
+
+N.reg({
+  id: 'co', group: 'emerg',
+  title: 'Cardiac output و index',
+  sub: 'CO = HR × SV',
+  refs: ['West JB. Respiratory Physiology, 10th ed.; Mosteller RD. N Engl J Med. 1987;317:1098 — CO و BSA لـcardiac index.'],
+  fields: [
+    { key: 'hr', label: 'النبض', unit: '/min', type: 'num', min: 20, max: 220, req: true },
+    { key: 'sv', label: 'Stroke volume', unit: 'mL', type: 'num', min: 5, max: 250, req: true },
+    { key: 'h', label: 'الطول', unit: 'cm', type: 'num', min: 30, max: 230, req: true },
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.4, max: 300, req: true }
+  ],
+  run: function (v) {
+    var co = (+v.hr) * (+v.sv) / 1000;
+    var bsa = Math.sqrt(((+v.h) * (+v.wt)) / 3600);
+    var ci = co / bsa;
+    return {
+      head: 'CO = ' + num(co, 2) + ' L/min — CI = ' + num(ci, 2) + ' L/min/m²',
+      steps: [
+        { t: '١. CO', d: 'CO = HR × SV = ' + num(+v.hr, 0) + ' × ' + num(+v.sv, 0) + ' mL = ' + num(co * 1000, 0) + ' mL/min = ' + num(co, 2) + ' L/min' },
+        { t: '٢. BSA', d: 'BSA (Mosteller) = √(' + num(+v.h, 0) + ' × ' + num(+v.wt) + ' ÷ 3600) = ' + num(bsa, 2) + ' m²' },
+        { t: '٣. CI', d: 'CI = ' + num(co, 2) + ' ÷ ' + num(bsa, 2) + ' = ' + num(ci, 2) + ' L/min/m² (طبيعي 2.5–4)' }
+      ],
+      refs: ['Mosteller RD. N Engl J Med. 1987;317:1098.']
+    };
+  }
+});
+
+N.reg({
+  id: 'svr', group: 'emerg',
+  title: 'SVR',
+  sub: 'systemic vascular resistance',
+  refs: ['West JB. Respiratory Physiology, 10th ed. — SVR = (MAP − CVP) × 80 ÷ CO.'],
+  fields: [
+    { key: 'map', label: 'Mean arterial pressure', unit: 'mmHg', type: 'num', min: 20, max: 200, req: true },
+    { key: 'cvp', label: 'CVP', unit: 'mmHg', type: 'num', min: 0, max: 40, req: true },
+    { key: 'co', label: 'Cardiac output', unit: 'L/min', type: 'num', min: 0.5, max: 20, req: true }
+  ],
+  run: function (v) {
+    var s = ((+v.map) - (+v.cvp)) * 80 / (+v.co);
+    return {
+      head: 'SVR = ' + num(s, 0) + ' dyn·s·cm⁻⁵',
+      steps: [{ t: '١. الحساب', d: 'SVR = (MAP − CVP) × 80 ÷ CO = (' + num(+v.map, 0) + ' − ' + num(+v.cvp, 0) + ') × 80 ÷ ' + num(+v.co, 2) + ' = ' + num(s, 0) + ' (طبيعي 800–1200)' }],
+      notes: ['لو عايز SVRI اقسم على الـBSA (طبيعي 1970–2390 dyn·s·cm⁻⁵·m²).'],
+      refs: ['West JB. Respiratory Physiology, 10th ed.']
+    };
+  }
+});
+
+N.reg({
+  id: 'norepi', group: 'emerg',
+  title: 'نورأدرينالين (mL/hr)',
+  sub: 'mcg/kg/min → mL/hr',
+  refs: [
+    'Evans L, Rhodes A, Alhazzani W, et al. Surviving Sepsis Campaign: International Guidelines for Management of Sepsis and Septic Shock 2021. Crit Care Med. 2021;49(11):e1063–e1143 — النورأدرينالين هو الرافع الأول.',
+    'Gatford JD, Phillips N. Nursing Calculations, 9th ed. Elsevier — حساب معدل التسريب من الجرعة والتركيز.'
+  ],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.4, max: 250, req: true },
+    { key: 'dose', label: 'الجرعة', unit: 'mcg/kg/min', type: 'num', min: 0.005, max: 5, req: true },
+    { key: 'conc', label: 'تركيز المحلول', unit: 'mcg/mL', type: 'num', min: 1, max: 1000, req: true }
+  ],
+  run: function (v) {
+    var rate = (+v.dose) * (+v.wt) * 60 / (+v.conc);
+    return {
+      head: 'السرعة = ' + num(rate, 1) + ' mL/hr',
+      steps: [
+        { t: '١. الحساب', d: 'mL/hr = (mcg/kg/min × kg × 60) ÷ تركيز mcg/mL = (' + num(+v.dose, 3) + ' × ' + num(+v.wt) + ' × 60) ÷ ' + num(+v.conc, 2) + ' = ' + num(rate, 2) + ' mL/hr' },
+        { t: '٢. التركيز لازم يكون', d: 'مثال: 4 mg في 250 mL = 16 mcg/mL. لو التركيز مختلف لازم تكتبه هو.' }
+      ],
+      notes: ['النورأدرينالين بيتحط في خط مركزي حسب البروتوكول، ومحتاج مراقبة ضغط مستمرة.', 'البوت مابيحسبش الجرعة نفسها — بيحوّل اللي مكتوب لسرعة على المضخة.'],
+      refs: ['Evans L, et al. Crit Care Med. 2021;49:e1063–e1143.', 'Gatford & Phillips, Nursing Calculations, 9th ed.']
+    };
+  }
+});
+
+N.reg({
+  id: 'propofol', group: 'emerg',
+  title: 'بروبوفول (mL/hr)',
+  sub: 'mg/kg/hr → mL/hr',
+  refs: [
+    'BNF (current edition), BMJ Group / RPS — بروبوفول 1% = 10 mg/mL، والحد الأعلى المعتاد للتهدئة في العناية 4 mg/kg/hr مع مراقبة.',
+    'Gatford JD, Phillips N. Nursing Calculations, 9th ed. Elsevier — تحويل الجرعة لسرعة على المضخة.'
+  ],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.4, max: 250, req: true },
+    { key: 'dose', label: 'الجرعة', unit: 'mg/kg/hr', type: 'num', min: 0.1, max: 20, req: true },
+    { key: 'conc', label: 'تركيز المستحضر', unit: 'mg/mL', type: 'num', min: 1, max: 20, req: true }
+  ],
+  run: function (v) {
+    var mgHr = (+v.dose) * (+v.wt), rate = mgHr / (+v.conc);
+    var warn = (+v.dose) > 4 ? 'الجرعة المطلوبة ' + num(+v.dose, 1) + ' mg/kg/hr أعلى من الحد الأعلى المعتاد (4 mg/kg/hr). خطر propofol infusion syndrome بيرتفع مع الجرعات العالية والمدة الطويلة.' : null;
+    return {
+      head: 'السرعة = ' + num(rate, 1) + ' mL/hr',
+      warn: warn,
+      steps: [
+        { t: '١. المليجرام في الساعة', d: num(+v.dose, 2) + ' mg/kg/hr × ' + num(+v.wt) + ' kg = ' + num(mgHr, 1) + ' mg/hr' },
+        { t: '٢. السرعة', d: num(mgHr, 1) + ' mg/hr ÷ ' + num(+v.conc, 1) + ' mg/mL = ' + num(rate, 2) + ' mL/hr' }
+      ],
+      notes: ['1% = 10 mg/mL. راجع بروتوكول التهدئة عندك وعلامات propofol infusion syndrome (حماض، ارتفاع إنزيمات، اضطراب نظم).'],
+      refs: ['BNF (current edition).', 'Gatford & Phillips, Nursing Calculations, 9th ed.']
+    };
+  }
+});
+
+};
+__mods["neo_tpn"] = function(module, exports, require) {
+/* Neonatal parenteral nutrition — arithmetic on a prescribed regimen, with the guideline band named. */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+
+var R_AA = 'Mihatsch W, Fewtrell M, Goulet O, et al. ESPGHAN/ESPEN/ESPR/CSPEN guidelines on pediatric parenteral nutrition: amino acids. Clin Nutr. 2018;37(6 Pt B):2315–2323.';
+var R_LIP = 'Lapillonne A, Fidler Mis N, Goulet O, et al. ESPGHAN/ESPEN/ESPR/CSPEN guidelines on pediatric parenteral nutrition: lipids. Clin Nutr. 2018;37(6 Pt B):2324–2338.';
+var R_EN = 'Joosten K, Embleton N, Yan W, Senterre T. ESPGHAN/ESPEN/ESPR/CSPEN guidelines on pediatric parenteral nutrition: energy. Clin Nutr. 2018;37(6 Pt B):2303–2314 — 3.4 kcal/g dextrose، 4 kcal/g amino acids، 9 kcal/g lipid.';
+var R_FL = 'Jochum F, Moltu SJ, Senterre T, et al. ESPGHAN/ESPEN/ESPR/CSPEN guidelines on pediatric parenteral nutrition: fluid and electrolytes. Clin Nutr. 2018;37(6 Pt B):2295–2302.';
+var R_GOM = 'Gomella TL, et al. Neonatology: Management, Procedures, On-Call Problems, Diseases, and Drugs, 8th ed. McGraw-Hill — GIR وتخفيف الدكستروز.';
+
+var NOTE_ORDER = 'ده حساب على النظام اللي مكتوب في الوصفة. البوت مش بيوصف تركيب TPN، والتركيب النهائي مسؤولية الصيدلية والطبيب.';
+
+N.reg({
+  id: 'tpn_aa', group: 'neo',
+  title: 'TPN — أحماض أمينية',
+  sub: 'amino acids g/kg/day → g و mL',
+  refs: [R_AA],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'gkg', label: 'الجرعة الموصوفة', unit: 'g/kg/day', type: 'num', min: 0.5, max: 6, req: true },
+    { key: 'conc', label: 'تركيز محلول الأحماض', unit: '%', type: 'num', min: 5, max: 20, req: true }
+  ],
+  run: function (v) {
+    var g = (+v.gkg) * (+v.wt), ml = g / ((+v.conc) / 100);
+    return {
+      head: 'الأحماض الأمينية = ' + num(g, 2) + ' g/day = ' + num(ml, 1) + ' mL/day',
+      steps: [
+        { t: '١. الجرام', d: num(+v.gkg, 2) + ' g/kg/day × ' + num(+v.wt) + ' kg = ' + num(g, 2) + ' g/day' },
+        { t: '٢. الحجم', d: num(g, 2) + ' g ÷ ' + num(+v.conc, 0) + '% (' + num((+v.conc) / 100, 2) + ' g/mL) = ' + num(ml, 2) + ' mL/day' }
+      ],
+      notes: [NOTE_ORDER, 'ESPGHAN 2018: البدء 1.5–2.5 g/kg/day والزيادة لحد 3.5–4 g/kg/day في المبتسرين. الرقم ده حساب مش توصية.'],
+      refs: [R_AA]
+    };
+  }
+});
+
+N.reg({
+  id: 'tpn_lipid', group: 'neo',
+  title: 'TPN — دهون',
+  sub: 'lipids g/kg/day → mL و kcal',
+  refs: [R_LIP],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'gkg', label: 'الجرعة الموصوفة', unit: 'g/kg/day', type: 'num', min: 0.5, max: 4.5, req: true },
+    { key: 'conc', label: 'تركيز المستحلب', unit: '%', type: 'choice', req: true, choices: ['20% (2 kcal/mL)', '10% (1.1 kcal/mL)'] }
+  ],
+  run: function (v) {
+    var g = (+v.gkg) * (+v.wt), pct = parseFloat(v.conc), kcalPerMl = String(v.conc).indexOf('20%') === 0 ? 2 : 1.1;
+    var ml = g / (pct / 100), kcal = ml * kcalPerMl;
+    return {
+      head: 'الدهون = ' + num(g, 2) + ' g/day = ' + num(ml, 1) + ' mL/day (' + num(kcal, 1) + ' kcal)',
+      steps: [
+        { t: '١. الجرام', d: num(+v.gkg, 2) + ' g/kg/day × ' + num(+v.wt) + ' kg = ' + num(g, 2) + ' g/day' },
+        { t: '٢. الحجم', d: num(g, 2) + ' g ÷ ' + pct + '% = ' + num(ml, 2) + ' mL/day' },
+        { t: '٣. السعرات', d: num(ml, 2) + ' mL × ' + kcalPerMl + ' kcal/mL = ' + num(kcal, 1) + ' kcal/day' }
+      ],
+      notes: [NOTE_ORDER, 'ESPGHAN 2018: البدء 1–2 g/kg/day والزيادة تدريجياً لحد 3.5–4 g/kg/day. المستحلب 20% بياخد سعرات أكتر لكل mL.'],
+      refs: [R_LIP]
+    };
+  }
+});
+
+N.reg({
+  id: 'tpn_dex', group: 'neo',
+  title: 'TPN — دكستروز',
+  sub: 'D% + معدل → g/day و kcal و GIR',
+  refs: [R_EN, R_GOM],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'dex', label: 'تركيز الدكستروز', unit: '%', type: 'num', min: 2.5, max: 25, req: true },
+    { key: 'rate', label: 'معدل المحلول', unit: 'mL/hr', type: 'num', min: 0.1, max: 500, req: true }
+  ],
+  run: function (v) {
+    var mlDay = (+v.rate) * 24, g = (+v.dex) * mlDay / 100, kcal = g * 3.4;
+    var gir = ((+v.dex) * (+v.rate)) / (6 * (+v.wt));
+    return {
+      head: 'دكستروز = ' + num(g, 2) + ' g/day = ' + num(kcal, 0) + ' kcal/day — GIR ' + num(gir, 2) + ' mg/kg/min',
+      steps: [
+        { t: '١. الحجم اليومي', d: num(+v.rate, 1) + ' mL/hr × 24 = ' + num(mlDay, 0) + ' mL/day' },
+        { t: '٢. الجرام', d: num(+v.dex, 1) + '% × ' + num(mlDay, 0) + ' mL ÷ 100 = ' + num(g, 2) + ' g/day' },
+        { t: '٣. السعرات', d: num(g, 2) + ' g × 3.4 kcal/g = ' + num(kcal, 0) + ' kcal/day' },
+        { t: '٤. GIR', d: 'GIR = (D% × mL/hr) ÷ (6 × وزن) = (' + num(+v.dex, 1) + ' × ' + num(+v.rate, 1) + ') ÷ (6 × ' + num(+v.wt) + ') = ' + num(gir, 2) + ' mg/kg/min' }
+      ],
+      notes: [NOTE_ORDER, 'GIR أعلى من 8–10 mg/kg/min بيحتاج مراجعة، وفوق 12 بيرفع خطر الـhyperglycaemia — راجع البروتوكول.'],
+      refs: [R_EN, R_GOM]
+    };
+  }
+});
+
+N.reg({
+  id: 'tpn_kcal', group: 'neo',
+  title: 'TPN — إجمالي السعرات',
+  sub: 'kcal/kg/day',
+  refs: [R_EN],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'aa', label: 'أحماض أمينية', unit: 'g/kg/day', type: 'num', min: 0, max: 6, req: true },
+    { key: 'dex', label: 'دكستروز', unit: 'g/kg/day', type: 'num', min: 0, max: 25, req: true },
+    { key: 'lip', label: 'دهون', unit: 'g/kg/day', type: 'num', min: 0, max: 4.5, req: true }
+  ],
+  run: function (v) {
+    var aa = (+v.aa) * 4, dx = (+v.dex) * 3.4, lp = (+v.lip) * 9;
+    var total = aa + dx + lp;
+    return {
+      head: 'السعرات = ' + num(total, 1) + ' kcal/kg/day',
+      steps: [
+        { t: '١. من الأحماض الأمينية', d: num(+v.aa, 2) + ' g/kg × 4 = ' + num(aa, 1) + ' kcal/kg' },
+        { t: '٢. من الدكستروز', d: num(+v.dex, 2) + ' g/kg × 3.4 = ' + num(dx, 1) + ' kcal/kg' },
+        { t: '٣. من الدهون', d: num(+v.lip, 2) + ' g/kg × 9 = ' + num(lp, 1) + ' kcal/kg' },
+        { t: '٤. المجموع', d: num(aa, 1) + ' + ' + num(dx, 1) + ' + ' + num(lp, 1) + ' = ' + num(total, 1) + ' kcal/kg/day = ' + num(total * (+v.wt), 0) + ' kcal/day' }
+      ],
+      notes: ['ESPGHAN 2018: الهدف عادة 110–135 kcal/kg/day في المبتسرين، ويقل لو الطفل على تغذية معوية. الرقم ده حساب على التركيبة المكتوبة.'],
+      refs: [R_EN]
+    };
+  }
+});
+
+N.reg({
+  id: 'tpn_lytes', group: 'neo',
+  title: 'TPN — إلكتروليتات',
+  sub: 'mEq/kg/day → mEq و mL',
+  refs: [R_FL],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'na', label: 'الصوديوم الموصوف', unit: 'mEq/kg/day', type: 'num', min: 0, max: 10, req: true },
+    { key: 'k', label: 'البوتاسيوم الموصوف', unit: 'mEq/kg/day', type: 'num', min: 0, max: 6, req: true },
+    { key: 'naconc', label: 'تركيز الصوديوم', unit: 'mEq/mL', type: 'num', min: 0.1, max: 5, req: true },
+    { key: 'kconc', label: 'تركيز البوتاسيوم', unit: 'mEq/mL', type: 'num', min: 0.1, max: 5, req: true }
+  ],
+  run: function (v) {
+    var naTot = (+v.na) * (+v.wt), kTot = (+v.k) * (+v.wt);
+    var naVol = naTot / (+v.naconc), kVol = kTot / (+v.kconc);
+    return {
+      head: 'Na = ' + num(naTot, 2) + ' mEq/day (' + num(naVol, 2) + ' mL) — K = ' + num(kTot, 2) + ' mEq/day (' + num(kVol, 2) + ' mL)',
+      steps: [
+        { t: '١. الصوديوم', d: num(+v.na, 2) + ' mEq/kg/day × ' + num(+v.wt) + ' kg = ' + num(naTot, 2) + ' mEq/day ÷ ' + num(+v.naconc, 2) + ' mEq/mL = ' + num(naVol, 2) + ' mL' },
+        { t: '٢. البوتاسيوم', d: num(+v.k, 2) + ' mEq/kg/day × ' + num(+v.wt) + ' kg = ' + num(kTot, 2) + ' mEq/day ÷ ' + num(+v.kconc, 2) + ' mEq/mL = ' + num(kVol, 2) + ' mL' }
+      ],
+      notes: [NOTE_ORDER, 'ESPGHAN 2018: Na 2–5 وK 1–3 mEq/kg/day في المبتسرين حسب اليوم والعمر، والزيادة بتعتمد على وظيفة الكلى وإدرار البول.', 'البوتاسيوم ميتضافش قبل ما يتأكد إدرار البول — بروتوكول الوحدة.'],
+      refs: [R_FL]
+    };
+  }
+});
+
+};
+__mods["neo_gluc"] = function(module, exports, require) {
+/* Neonatal glucose and NRP resuscitation. */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+
+var R_PES = 'Thornton PS, Stanley CA, De Leon DD, et al. Recommendations from the Pediatric Endocrine Society for evaluation and management of persistent hypoglycemia in neonates, infants, and children. J Pediatr. 2015;167(2):238–245 — 2 mL/kg من D10 وريدياً كجرعة أولى.';
+var R_NRP = 'American Academy of Pediatrics. Textbook of Neonatal Resuscitation (NRP), 8th ed. Itasca, IL: AAP; 2021 — الجرعة من الإصدار الثامن. الإصدار التاسع صدر أكتوبر 2025 والأرقام زي ما هي (تأكيد 2025 AHA/AAP)؛ جدول الإصدار التاسع نفسه مش مقروء هنا.';
+var R_GOM = 'Gomella TL, et al. Neonatology: Management, Procedures, On-Call Problems, Diseases, and Drugs, 8th ed. McGraw-Hill — GIR.';
+
+N.reg({
+  id: 'neo_gluc_bolus', group: 'neo',
+  title: 'علاج نقص السكر (bolus)',
+  sub: '2 mL/kg D10 وريدياً',
+  refs: [R_PES],
+  fields: [{ key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.4, max: 10, req: true }],
+  run: function (v) {
+    var ml = 2 * (+v.wt), g = 0.2 * (+v.wt);
+    return {
+      head: 'الجرعة = ' + num(ml, 1) + ' mL من D10% وريدياً',
+      steps: [
+        { t: '١. الحجم', d: '2 mL/kg × ' + num(+v.wt) + ' kg = ' + num(ml, 1) + ' mL من D10%' },
+        { t: '٢. الجلوكوز المعطى', d: '0.2 g/kg × ' + num(+v.wt) + ' kg = ' + num(g, 2) + ' g جلوكوز' }
+      ],
+      notes: ['D10% بس. لو عندك D25 أو D50 لازم تتخفف — التركيز العالي بيسبب تهيج وريد ونقص صوديوم.', 'بعد الـbolus لازم تسريب مستمر (GIR) وإعادة قياس السكر بعد 20–30 دقيقة حسب البروتوكول.'],
+      refs: [R_PES]
+    };
+  }
+});
+
+N.reg({
+  id: 'neo_dex_target', group: 'neo',
+  title: 'الدكستروز اللازم لهدف GIR',
+  sub: 'target GIR + معدل السائل → D%',
+  refs: [R_GOM, R_PES],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.4, max: 10, req: true },
+    { key: 'gir', label: 'الـGIR المستهدف', unit: 'mg/kg/min', type: 'num', min: 2, max: 15, req: true },
+    { key: 'rate', label: 'معدل السائل الكلي', unit: 'mL/hr', type: 'num', min: 0.1, max: 300, req: true }
+  ],
+  run: function (v) {
+    var dex = ((+v.gir) * 6 * (+v.wt)) / (+v.rate);
+    var dex2 = Math.round(dex * 2) / 2;
+    return {
+      head: 'لازم محلول D' + num(dex, 1) + '% (تقريباً D' + num(dex2, 1) + '%)',
+      steps: [{ t: '١. الحساب', d: 'D% = (GIR × 6 × وزن) ÷ معدل السائل = (' + num(+v.gir, 1) + ' × 6 × ' + num(+v.wt) + ') ÷ ' + num(+v.rate, 1) + ' = ' + num(dex, 2) + '%' }],
+      notes: ['لو الناتج أعلى من 12.5% لازم خط مركزي — التركيزات العالية من الخط الطرفي بتسبب phlebitis.', 'التركيزات المتاحة عملياً 5% و10% و12.5%؛ التخفيف يحسب بمعادلة C1V1 = C2V2.'],
+      refs: [R_GOM, R_PES]
+    };
+  }
+});
+
+N.reg({
+  id: 'nrp_adrenaline', group: 'neo',
+  title: 'NRP — أدرينالين',
+  sub: '0.01–0.03 mg/kg وريدياً',
+  refs: [R_NRP],
+  fields: [{ key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true }],
+  run: function (v) {
+    var w = +v.wt;
+    var mgLo = 0.01 * w, mgHi = 0.03 * w;
+    var mlLo = mgLo / 0.1, mlHi = mgHi / 0.1;   // 0.1 mg/mL = 1:10,000
+    var etLo = 0.5 * w, etHi = 1 * w;
+    return {
+      head: 'وريدياً: ' + num(mlLo, 2) + '–' + num(mlHi, 2) + ' mL من 1:10,000',
+      steps: [
+        { t: '١. الجرعة بالملليجرام', d: '0.01–0.03 mg/kg × ' + num(w) + ' kg = ' + num(mgLo, 3) + '–' + num(mgHi, 3) + ' mg' },
+        { t: '٢. الحجم وريدياً/داخل العظم', d: 'التركيز 0.1 mg/mL (1:10,000): ' + num(mgLo, 3) + ' ÷ 0.1 = ' + num(mlLo, 2) + ' mL، و' + num(mgHi, 3) + ' ÷ 0.1 = ' + num(mlHi, 2) + ' mL' },
+        { t: '٣. عن طريق الأنبوبة (ETT)', d: '0.05–0.1 mg/kg = ' + num(0.05 * w, 3) + '–' + num(0.1 * w, 3) + ' mg = ' + num(etLo, 2) + '–' + num(etHi, 2) + ' mL من 1:10,000' }
+      ],
+      notes: ['الجرعة من NRP الإصدار الثامن (2021): 0.01–0.03 mg/kg وريدياً/داخل العظم و0.05–0.1 mg/kg عن طريق الأنبوبة — والأرقام دي ما اتغيرتش في الإصدار التاسع (أكتوبر 2025) ولا في تأكيد 2025 AHA/AAP، لكن جدول الإصدار التاسع نفسه مش مقروء هنا.', 'NRP: الأدرينالين بعد ضغطات صدرية كافية مع تهوية فعالة. الوريد/داخل العظم أفضل من الأنبوبة.', 'الأنبوبة بتتعمل مرة واحدة كحد أقصى حسب NRP، والتركيز لازم يكون 1:10,000 مش 1:1,000.'],
+      refs: [R_NRP]
+    };
+  }
+});
+
+N.reg({
+  id: 'nrp_volume', group: 'neo',
+  title: 'NRP — سائل زيادة الحجم',
+  sub: '10 mL/kg وريدياً',
+  refs: [R_NRP],
+  fields: [{ key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true }],
+  run: function (v) {
+    var ml = 10 * (+v.wt);
+    return {
+      head: 'الحجم = ' + num(ml, 1) + ' mL وريدياً على 5–10 دقايق',
+      steps: [{ t: '١. الحساب', d: '10 mL/kg × ' + num(+v.wt) + ' kg = ' + num(ml, 1) + ' mL' }],
+      notes: ['NRP 8th ed: محلول ملح 0.9% أو دم O سالب لو متاح. بيتكرر حسب الاستجابة وبروتوكول الوحدة.', 'الإعطاء السريع في المبتسر بيرفع خطر نزيف المخ — 5–10 دقايق على الأقل.'],
+      refs: [R_NRP]
+    };
+  }
+});
+
+};
+__mods["neo_resp"] = function(module, exports, require) {
+/* Neonatal / paediatric respiratory indices. */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+
+var R_PALICC = 'Khemani RG, Smith LS, Zimmerman JJ, Erickson S; PALICC Group. Pediatric acute respiratory distress syndrome: definition, incidence, and epidemiology. Pediatr Crit Care Med. 2015;16(5 Suppl 1):S23–S40 — تعريف OI و OSI.';
+var R_MECH = 'West JB. Respiratory Physiology: The Essentials, 10th ed. Wolters Kluwer — متوسط ضغط مجرى الهواء من إعدادات الفنتليتور.';
+
+N.reg({
+  id: 'oi', group: 'tubes',
+  title: 'Oxygenation index (OI)',
+  sub: 'MAP × FiO2 × 100 ÷ PaO2',
+  refs: [R_PALICC],
+  fields: [
+    { key: 'map', label: 'Mean airway pressure', unit: 'cmH2O', type: 'num', min: 1, max: 40, req: true },
+    { key: 'fio2', label: 'FiO2', unit: '%', type: 'num', min: 21, max: 100, req: true },
+    { key: 'pao2', label: 'PaO2', unit: 'mmHg', type: 'num', min: 20, max: 500, req: true },
+    { key: 'spo2', label: 'SpO2 (لو عايز OSI)', unit: '%', type: 'num', min: 50, max: 100, req: false }
+  ],
+  run: function (v) {
+    var oi = ((+v.map) * (+v.fio2) * 100) / (+v.pao2);
+    var steps = [
+      { t: '١. الحساب', d: 'OI = (MAP × FiO2 × 100) ÷ PaO2 = (' + num(+v.map, 1) + ' × ' + num(+v.fio2, 0) + ' × 100) ÷ ' + num(+v.pao2, 0) + ' = ' + num(oi, 1) },
+      { t: '٢. القراءة', d: oi < 5 ? 'أقل من 5 → مرض خفيف' : oi < 15 ? '5–15 → متوسط' : oi < 25 ? '15–25 → شديد' : 'أكبر من 25 → شديد جداً (فكر في ECMO حسب البروتوكول)' }
+    ];
+    var head = 'OI = ' + num(oi, 1);
+    if (v.spo2) {
+      var osi = ((+v.map) * (+v.fio2) * 100) / (+v.spo2);
+      head += ' — OSI = ' + num(osi, 1);
+      steps.push({ t: '٣. OSI', d: '(MAP × FiO2 × 100) ÷ SpO2 = ' + num(osi, 1) + ' (بيتسخدم بدل OI لو مفيش PaO2)' });
+    }
+    return { head: head, steps: steps, notes: ['الـOI بيتحسب على MAP من الفنتليتور، فلو الطفل على CPAP أو هوا مفيش OI معنى.'], refs: [R_PALICC] };
+  }
+});
+
+N.reg({
+  id: 'map_vent', group: 'tubes',
+  title: 'Mean airway pressure',
+  sub: 'من إعدادات الفنتليتور',
+  refs: [R_MECH],
+  fields: [
+    { key: 'pip', label: 'PIP', unit: 'cmH2O', type: 'num', min: 5, max: 60, req: true },
+    { key: 'peep', label: 'PEEP', unit: 'cmH2O', type: 'num', min: 0, max: 20, req: true },
+    { key: 'ti', label: 'زمن الشهيق Ti', unit: 'ثانية', type: 'num', min: 0.1, max: 3, req: true },
+    { key: 'te', label: 'زمن الزفير Te', unit: 'ثانية', type: 'num', min: 0.1, max: 5, req: true }
+  ],
+  run: function (v) {
+    var map = ((+v.pip) * (+v.ti) + (+v.peep) * (+v.te)) / ((+v.ti) + (+v.te));
+    return {
+      head: 'MAP = ' + num(map, 1) + ' cmH2O',
+      steps: [
+        { t: '١. المعادلة', d: 'MAP = (PIP × Ti + PEEP × Te) ÷ (Ti + Te)' },
+        { t: '٢. بالأرقام', d: '(' + num(+v.pip, 0) + ' × ' + num(+v.ti, 2) + ' + ' + num(+v.peep, 0) + ' × ' + num(+v.te, 2) + ') ÷ (' + num(+v.ti, 2) + ' + ' + num(+v.te, 2) + ') = ' + num(map, 1) + ' cmH2O' }
+      ],
+      notes: ['التقريب ده على منحنى مربع؛ أجهزة كتير بتعرض MAP مقاس مباشرة وهو الأدق. لو الجهاز بيعرضه، استخدمه.'],
+      refs: [R_MECH]
+    };
+  }
+});
+
+};
+__mods["neo_inotrope"] = function(module, exports, require) {
+/* Critical-care infusions: one entry per drug so it can be found by brand at the bedside. */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+
+var R_SEP = 'Evans L, Rhodes A, Alhazzani W, et al. Surviving Sepsis Campaign: International Guidelines for Management of Sepsis and Septic Shock 2021. Crit Care Med. 2021;49(11):e1063–e1143.';
+var R_GOM = 'Gomella TL, et al. Neonatology: Management, Procedures, On-Call Problems, Diseases, and Drugs, 8th ed. McGraw-Hill — الدوبامين والدوبوتامين في حديثي الولادة.';
+var R_BNF = 'BNF for Children (current edition), BMJ Group / RPS / RCPCH — حساب معدل التسريب من الجرعة والتركيز.';
+
+function make(id, title, sub, drugLabel, central) {
+  N.reg({
+    id: id, group: 'crit',
+    title: title,
+    sub: sub,
+    refs: [R_SEP, R_GOM, R_BNF],
+    fields: [
+      { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 120, req: true },
+      { key: 'conc', label: 'تركيز المحلول', unit: 'mcg/mL', type: 'num', min: 1, max: 10000, req: true },
+      { key: 'dose', label: 'الجرعة (لو معاك)', unit: 'mcg/kg/min', type: 'num', min: 0.001, max: 100, req: false },
+      { key: 'rate', label: 'السرعة (لو معاك)', unit: 'mL/hr', type: 'num', min: 0.01, max: 500, req: false }
+    ],
+    run: function (v) {
+      var w = +v.wt, conc = +v.conc, steps = [], dose = null, rate = null;
+      if (v.dose !== undefined && v.dose !== '') {
+        dose = +v.dose;
+        rate = dose * w * 60 / conc;
+        steps.push({ t: '١. من الجرعة للسرعة', d: 'mL/hr = (mcg/kg/min × kg × 60) ÷ تركيز = (' + num(dose, 3) + ' × ' + num(w) + ' × 60) ÷ ' + num(conc, 2) + ' = ' + num(rate, 2) + ' mL/hr' });
+      }
+      if (v.rate !== undefined && v.rate !== '') {
+        var r2 = +v.rate, d2 = r2 * conc / (w * 60);
+        if (dose === null) { dose = d2; rate = r2; }
+        steps.push({ t: (steps.length ? '٢' : '١') + '. من السرعة للجرعة', d: 'mcg/kg/min = (mL/hr × تركيز) ÷ (kg × 60) = (' + num(r2, 2) + ' × ' + num(conc, 2) + ') ÷ (' + num(w) + ' × 60) = ' + num(d2, 3) });
+      }
+      if (rate === null) {
+        return { head: 'محتاج الجرعة أو السرعة', steps: [{ t: 'ملاحظة', d: 'اكتب الجرعة (mcg/kg/min) أو السرعة (mL/hr) — واحدة تكفي والتانية بتتحسب.' }], refs: [R_BNF] };
+      }
+      var notes = ['التركيز لازم يكون اللي في الشيشة فعلاً (الجرعة ÷ الحجم الكلي). البوت مابيفترضش تركيز.'];
+      var warn = null;
+      if (drugLabel === 'Milrinone' && dose !== null && (dose < 0.25 || dose > 1.0)) {
+        warn = 'الجرعة ' + num(dose, 2) + ' mcg/kg/min بره المدى المنشور للميلرينون في حديثي الولادة (0.25–1 mcg/kg/min). راجع المصدر والبروتوكول قبل التسريب.';
+      }
+      if (central) notes.push('في حديثي الولادة بيفضل خط مركزي — التسريب الطرفي بيسبب necrosis لو حصل extravasation.');
+      return { head: drugLabel + ': ' + num(dose, 3) + ' mcg/kg/min = ' + num(rate, 2) + ' mL/hr', warn: warn, steps: steps, notes: notes, refs: [R_SEP, R_GOM] };
+    }
+  });
+}
+
+make('norad', 'Noradrenaline (Levophed)', 'نورأدرينالين — mcg/kg/min ↔ mL/hr', 'Noradrenaline', true);
+make('adren', 'Adrenaline (Epinephrine)', 'أدرينالين — mcg/kg/min ↔ mL/hr', 'Adrenaline', true);
+make('dopamine', 'Dopamine', 'دوبامين — mcg/kg/min ↔ mL/hr', 'Dopamine', true);
+make('dobutamine', 'Dobutamine (Dobutrex / ديبوتريكس)', 'دوبوتامين — mcg/kg/min ↔ mL/hr', 'Dobutamine', true);
+make('milrinone', 'Milrinone', 'ميلرينون — mcg/kg/min ↔ mL/hr', 'Milrinone', true);
+
+};
+__mods["neo_drugs"] = function(module, exports, require) {
+/* Neonatal drug dosing, transcribed from named neonatal tables. Every band comes from the source named on the result. */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+
+var R_GENT = 'Queensland Clinical Guidelines. Neonatal medicine: Gentamicin (NMedQ25.038-V4-R30). Clinical Excellence Queensland — 5 mg/kg، والفاصل حسب العمر الحملي الحالي؛ مبني على NeoFax/Paediatrics (Merative Micromedex, 2025).';
+var R_MERO = 'Queensland Clinical Guidelines. Neonatal medicine: Meropenem (NeoMedQ). Clinical Excellence Queensland — 20 mg/kg عدوى عادية و40 mg/kg شديدة، والفاصل حسب يوم الحياة؛ مبني على NeoFax/Paediatrics.';
+var R_FURO = 'Queensland Clinical Guidelines. Neonatal medicine: Frusemide (NeoMedQ). Clinical Excellence Queensland — 1–2 mg/kg، والفاصل حسب العمر الحملي الحالي؛ مبني على NeoFax/Paediatrics.';
+var R_CAF = 'European Medicines Agency. Peyona (caffeine citrate) 20 mg/mL, Summary of Product Characteristics, EMEA/H/C/001014 (updated 2024) — تحميل 20 mg/kg وصيانة 5 mg/kg/day.';
+var R_BNFC = 'BNF for Children (current edition), BMJ Group / RPS / RCPCH — للحساب من التركيز للحجم.';
+
+var NOTE = 'الجرعة والفاصل من الجدول المنشور المكتوب فوق. البوت مابيعدّلش الجرعة، ومابيوصفش — لو الحالة مختلفة (فشل كلوي، ECMO، وزن غير متوقع) الجدول مش كافي، ارجع للطبيب والصيدلي.';
+
+N.reg({
+  id: 'neo_gent', group: 'neo',
+  title: 'Gentamicin (جنتاميسين)',
+  sub: '5 mg/kg — الفاصل حسب العمر الحملي',
+  refs: [R_GENT, R_BNFC],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'ga', label: 'العمر الحملي الحالي (PMA)', unit: '', type: 'choice', req: true, choices: ['29+6 أسبوع أو أقل', '30+0 – 34+6 أسبوع', '35+0 أسبوع أو أكثر'] }
+  ],
+  run: function (v) {
+    var w = +v.wt, mg = 5 * w, ml = mg / 10;
+    var gap = String(v.ga).indexOf('29+6') >= 0 ? 48 : String(v.ga).indexOf('30+0') >= 0 ? 36 : 24;
+    return {
+      head: '5 mg/kg = ' + num(mg, 1) + ' mg (' + num(ml, 2) + ' mL من 10 mg/mL) كل ' + gap + ' ساعة',
+      steps: [
+        { t: '١. الجرعة', d: '5 mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg' },
+        { t: '٢. الحجم', d: num(mg, 1) + ' mg ÷ 10 mg/mL = ' + num(ml, 2) + ' mL' },
+        { t: '٣. الفاصل المستخدم', d: String(v.ga) + ' → كل ' + gap + ' ساعة (الجدول: ≤29+6 كل 48 س، 30+0–34+6 كل 36 س، ≥35+0 كل 24 س)' },
+        { t: '٤. في اليوم', d: num(mg * (24 / gap), 1) + ' mg/day' }
+      ],
+      notes: [NOTE, 'BNFc بيفاصل حسب العمر بعد الولادة مش العمر الحملي: لحد 7 أيام كل 36 ساعة، ومن 7 لـ28 يوم كل 24 ساعة. يعني طفل مبتسر عدّى اليوم السابع بياخد فاصل أقصر بكتير عند BNFc (24 س) عن جدول كوينزلاند اللي فوق (36 أو 48 س حسب العمر الحملي) — راجع بروتوكول وحدتك قبل ما تختار.', 'مراقبة المستوى: trough قبل الجرعة التالتة لو العلاج أكثر من 48 ساعة أو وظائف كلى متأثرة — الهدف أقل من 2 mg/L حسب المونوجراف.'],
+      refs: [R_GENT]
+    };
+  }
+});
+
+N.reg({
+  id: 'neo_mero', group: 'neo',
+  title: 'Meropenem (ميرونام)',
+  sub: '20 أو 40 mg/kg — الفاصل حسب يوم الحياة',
+  refs: [R_MERO, R_BNFC],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'sev', label: 'شدة العدوى', unit: '', type: 'choice', req: true, choices: ['عدوى عادية — 20 mg/kg', 'عدوى شديدة — 40 mg/kg'] },
+    { key: 'dol', label: 'يوم الحياة (Day of life)', unit: '', type: 'choice', req: true, choices: ['0 – 6 أيام', '7 أيام أو أكثر'] }
+  ],
+  run: function (v) {
+    var w = +v.wt, per = String(v.sev).indexOf('40') >= 0 ? 40 : 20;
+    var mg = per * w, gap = String(v.dol).indexOf('0 – 6') >= 0 ? 12 : 8;
+    return {
+      head: per + ' mg/kg = ' + num(mg, 1) + ' mg كل ' + gap + ' ساعة',
+      steps: [
+        { t: '١. الجرعة', d: per + ' mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg/dose' },
+        { t: '٢. الفاصل', d: String(v.dol) + ' → كل ' + gap + ' ساعة' },
+        { t: '٣. في اليوم', d: num(mg * (24 / gap), 1) + ' mg/day في ' + num(24 / gap, 0) + ' جرعات' },
+        { t: '٤. التحضير', d: 'يُحل الفيال 50 mg/mL ثم يُخفف لـ20 mg/mL ويُعطى على 15–30 دقيقة' }
+      ],
+      notes: [NOTE, 'كل 1 g فيه 3.92 mmol صوديوم — احسبها لو الطفل بياخد صوديوم محدود.'],
+      refs: [R_MERO]
+    };
+  }
+});
+
+N.reg({
+  id: 'neo_caffeine', group: 'neo',
+  title: 'Caffeine citrate (كافيين)',
+  sub: 'تحميل 20 mg/kg — صيانة 5 mg/kg',
+  refs: [R_CAF, R_BNFC],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'phase', label: 'المرحلة', unit: '', type: 'choice', req: true, choices: ['جرعة تحميل 20 mg/kg', 'صيانة 5 mg/kg/day', 'تحميل تاني 10–20 mg/kg', 'صيانة أعلى 10 mg/kg/day'] }
+  ],
+  run: function (v) {
+    var w = +v.wt, p = String(v.phase), steps = [], head;
+    if (p.indexOf('تحميل 20') >= 0) {
+      var mg = 20 * w;
+      head = 'تحميل: ' + num(mg, 1) + ' mg = ' + num(mg / 20, 2) + ' mL، على 30 دقيقة';
+      steps.push({ t: '١. الحساب', d: '20 mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg من caffeine citrate (20 mg/mL) = ' + num(mg / 20, 2) + ' mL' });
+      steps.push({ t: '٢. الإعطاء', d: 'تسريب وريدي على 30 دقيقة، مرة واحدة' });
+      steps.push({ t: '٣. بعدها', d: 'الصيانة تبدأ بعد 24 ساعة من التحميل' });
+    } else if (p.indexOf('صيانة 5') >= 0) {
+      var m5 = 5 * w;
+      head = 'صيانة: ' + num(m5, 1) + ' mg = ' + num(m5 / 20, 3) + ' mL كل 24 ساعة';
+      steps.push({ t: '١. الحساب', d: '5 mg/kg/day × ' + num(w) + ' kg = ' + num(m5, 1) + ' mg/day = ' + num(m5 / 20, 3) + ' mL (20 mg/mL)' });
+      steps.push({ t: '٢. الإعطاء', d: 'كل 24 ساعة، وريدي على 10 دقايق أو فموي/أنبوب' });
+    } else if (p.indexOf('تحميل تاني') >= 0) {
+      head = 'تحميل تاني: ' + num(10 * w, 1) + '–' + num(20 * w, 1) + ' mg (' + num(10 * w / 20, 2) + '–' + num(20 * w / 20, 2) + ' mL)';
+      steps.push({ t: '١. الحساب', d: '10–20 mg/kg × ' + num(w) + ' kg = ' + num(10 * w, 1) + '–' + num(20 * w, 1) + ' mg، يعني ' + num(10 * w / 20, 2) + '–' + num(20 * w / 20, 2) + ' mL' });
+      steps.push({ t: '٢. الشرط', d: 'بعد 24 ساعة من التحميل الأول ولو الاستجابة ضعيفة، والحد الأقصى 20 mg/kg' });
+    } else {
+      head = 'صيانة أعلى: ' + num(10 * w, 1) + ' mg/day = ' + num(10 * w / 20, 2) + ' mL كل 24 ساعة';
+      steps.push({ t: '١. الحساب', d: '10 mg/kg/day × ' + num(w) + ' kg = ' + num(10 * w, 1) + ' mg = ' + num(10 * w / 20, 2) + ' mL' });
+      steps.push({ t: '٢. الشرط', d: 'تُستخدم لو الاستجابة ضعيفة، مع مراقبة مستوى الكافيين في البلازما' });
+    }
+    return {
+      head: head, steps: steps,
+      notes: ['caffeine citrate 20 mg = caffeine base 10 mg — الجدول كله بالـcitrate، لو الوصفة مكتوبة base اقسم على 2.', NOTE],
+      refs: [R_CAF]
+    };
+  }
+});
+
+N.reg({
+  id: 'neo_furo', group: 'neo',
+  title: 'Furosemide (لازكس)',
+  sub: '1–2 mg/kg — الفاصل حسب العمر الحملي',
+  refs: [R_FURO, R_BNFC],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'dose', label: 'الجرعة', unit: 'mg/kg/dose', type: 'num', min: 1, max: 2, req: true },
+    { key: 'route', label: 'الطريق', unit: '', type: 'choice', req: true, choices: ['وريدي (IV)', 'فموي / أنبوب (PO)'] },
+    { key: 'ga', label: 'العمر الحملي الحالي (PMA)', unit: '', type: 'choice', req: true, choices: ['32+6 أسبوع أو أقل', '33+0 – term', 'Term وأكبر من 30 يوم'] }
+  ],
+  run: function (v) {
+    var w = +v.wt, mg = (+v.dose) * w;
+    var iv = String(v.route).indexOf('وريدي') >= 0;
+    var vol = iv ? mg / 1 : mg / 10;
+    var gap = String(v.ga).indexOf('32+6') >= 0 ? 'كل 24 ساعة'
+      : String(v.ga).indexOf('33+0') >= 0 ? 'كل 24 ساعة (ويتمدد لـ12 ساعة لو محتاج)'
+      : 'كل 12–24 ساعة (ويتمدد لـ6–8 ساعات لو محتاج)';
+    var steps = [
+      { t: '١. الجرعة', d: num(+v.dose, 1) + ' mg/kg × ' + num(w) + ' kg = ' + num(mg, 2) + ' mg/dose' },
+      { t: '٢. الحجم', d: iv ? num(mg, 2) + ' mg ÷ 1 mg/mL (بعد التخفيف) = ' + num(vol, 2) + ' mL' : num(mg, 2) + ' mg ÷ 10 mg/mL = ' + num(vol, 2) + ' mL' },
+      { t: '٣. الفاصل', d: String(v.ga) + ' → ' + gap }
+    ];
+    if (iv) {
+      var maxMgMin = 0.5 * w;
+      steps.push({ t: '٤. أقصى سرعة', d: 'الحد الأقصى 0.5 mg/kg/min = ' + num(maxMgMin, 2) + ' mg/min → الجرعة دي لازم تاخد ' + num(mg / maxMgMin, 1) + ' دقيقة على الأقل (والجدول يقول 2–5 دقايق)' });
+    }
+    return {
+      head: num(mg, 2) + ' mg = ' + num(vol, 2) + ' mL — ' + gap,
+      steps: steps,
+      notes: [NOTE, iv ? 'التحضير الوريدي: اسحب 10 mg (1 mL) وكمّل لـ10 mL بمحلول ملح 0.9% → التركيز 1 mg/mL.' : 'الشراب 10 mg/mL.', 'راقب البوتاسيوم والإدرار والسوائل — الفوروسيميد بيفقد ماء وصوديوم وبوتاسيوم.'],
+      refs: [R_FURO]
+    };
+  }
+});
+
+};
+__mods["neo_drugs2"] = function(module, exports, require) {
+/* Neonatal drugs, second set: levetiracetam, tranexamic acid, etamsylate. */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+
+var R_LEV = 'Queensland Clinical Guidelines. Neonatal medicine: Levetiracetam (NeoMedQ). Clinical Excellence Queensland — تحميل 20 mg/kg، صيانة 10 mg/kg كل 12 ساعة، وأقصى 40–60 mg/kg/day.';
+var R_TXA = 'Australasian Neonatal Medicines Formulary (ANMF). Tranexamic acid, neonatal monograph v1.0 (2024), Royal Hospital for Women, NSW Health — 10–15 mg/kg/dose، وتسريب 1–5 mg/kg/hour للنزيف الجراحي.';
+var R_ETA = 'Health Products Regulatory Authority (Ireland). Dicynene (etamsylate) 250 mg/2 mL solution for injection, Summary of Product Characteristics — 12.5 mg/kg كل 6 ساعات لأول 4 أيام في حديثي الولادة أقل من 1.5 kg.';
+var R_BNFC = 'BNF for Children (current edition), BMJ Group / RPS / RCPCH — الحساب من التركيز للحجم.';
+
+var NOTE = 'الجرعة والفاصل من الجدول المنشور المكتوب فوق. البوت مابيعدّلش ومابيوصفش.';
+
+N.reg({
+  id: 'neo_lev', group: 'neo',
+  title: 'Levetiracetam (تيراتام)',
+  sub: 'تحميل 20 mg/kg — صيانة 10 mg/kg q12h',
+  refs: [R_LEV, R_BNFC],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'phase', label: 'المرحلة', unit: '', type: 'choice', req: true, choices: ['تحميل 20 mg/kg', 'صيانة 10 mg/kg كل 12 ساعة', 'حالة صرعية 40 mg/kg'] },
+    { key: 'route', label: 'الطريق', unit: '', type: 'choice', req: true, choices: ['وريدي (IV)', 'فموي / أنبوب'] }
+  ],
+  run: function (v) {
+    var w = +v.wt, iv = String(v.route).indexOf('وريدي') >= 0, p = String(v.phase);
+    if (p.indexOf('تحميل') >= 0) {
+      var mg = 20 * w;
+      return {
+        head: 'تحميل: ' + num(mg, 1) + ' mg' + (iv ? ' (' + num(mg / 15, 2) + ' mL من 15 mg/mL) على 15 دقيقة' : ''),
+        steps: [
+          { t: '١. الجرعة', d: '20 mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg' },
+          iv ? { t: '٢. الحجم', d: num(mg, 1) + ' ÷ 15 mg/mL = ' + num(mg / 15, 2) + ' mL (تخفيف 300 mg لـ20 mL بمحلول ملح)' } : { t: '٢. الطريق', d: 'فموي/أنبوب بنفس الجرعة، من غير اعتبار للرضعات' },
+          { t: '٣. بعدها', d: 'الصيانة 10 mg/kg كل 12 ساعة تبدأ بعد 12 ساعة' }
+        ],
+        notes: [NOTE, 'المصدر: مونوجراف Levetiracetam لحديثي الولادة، مبني على جداول منشورة. لو التشخيص مش مؤكد (نوبات) راجع الطبيب.'],
+        refs: [R_LEV]
+      };
+    }
+    if (p.indexOf('حالة صرعية') >= 0) {
+      var m40 = 40 * w;
+      return {
+        head: 'حالة صرعية: ' + num(m40, 1) + ' mg وريدياً على 5 دقايق (50 mg/mL)',
+        steps: [
+          { t: '١. الجرعة', d: '40 mg/kg × ' + num(w) + ' kg = ' + num(m40, 1) + ' mg' },
+          { t: '٢. الحجم', d: num(m40, 1) + ' ÷ 50 mg/mL = ' + num(m40 / 50, 2) + ' mL (تخفيف 250 mg لـ5 mL)' },
+          { t: '٣. لو مفيش استجابة', d: 'بعد 20 دقيقة جرعة إضافية 20 mg/kg = ' + num(20 * w, 1) + ' mg' }
+        ],
+        notes: [NOTE],
+        refs: [R_LEV]
+      };
+    }
+    var m10 = 10 * w;
+    return {
+      head: 'صيانة: ' + num(m10, 1) + ' mg كل 12 ساعة = ' + num(m10 * 2, 1) + ' mg/day',
+      steps: [
+        { t: '١. الجرعة الواحدة', d: '10 mg/kg × ' + num(w) + ' kg = ' + num(m10, 1) + ' mg كل 12 ساعة' },
+        iv ? { t: '٢. الحجم', d: num(m10, 1) + ' ÷ 15 mg/mL = ' + num(m10 / 15, 2) + ' mL على 15 دقيقة' } : { t: '٢. الطريق', d: 'فموي/أنبوب' },
+        { t: '٣. السقف', d: 'الزيادة 10 mg/kg/day حسب الاستجابة، والأقصى 40–60 mg/kg/day = ' + num(40 * w, 1) + '–' + num(60 * w, 1) + ' mg/day' }
+      ],
+      notes: [NOTE],
+      refs: [R_LEV]
+    };
+  }
+});
+
+N.reg({
+  id: 'neo_txa', group: 'neo',
+  title: 'Tranexamic acid (كابرون)',
+  sub: '10–15 mg/kg — تحميل على 15 دقيقة',
+  refs: [R_TXA, R_BNFC],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'dose', label: 'جرعة التحميل', unit: 'mg/kg', type: 'num', min: 10, max: 15, req: true },
+    { key: 'maint', label: 'تسريب مستمر (اختياري)', unit: 'mg/kg/hour', type: 'num', min: 1, max: 5, req: false }
+  ],
+  run: function (v) {
+    var w = +v.wt, mg = (+v.dose) * w;
+    var steps = [
+      { t: '١. جرعة التحميل', d: num(+v.dose, 1) + ' mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg' },
+      { t: '٢. الحجم', d: num(mg, 1) + ' ÷ 10 mg/mL = ' + num(mg / 10, 2) + ' mL (100 mg في 10 mL بمحلول ملح)' },
+      { t: '٣. الإعطاء', d: 'تسريب وريدي على 15 دقيقة' }
+    ];
+    var head = 'تحميل: ' + num(mg, 1) + ' mg = ' + num(mg / 10, 2) + ' mL على 15 دقيقة';
+    if (v.maint) {
+      var mh = (+v.maint) * w;
+      head += ' — تسريب ' + num(mh, 1) + ' mg/hr = ' + num(mh / 10, 2) + ' mL/hr';
+      steps.push({ t: '٤. التسريب المستمر', d: num(+v.maint, 1) + ' mg/kg/hour × ' + num(w) + ' kg = ' + num(mh, 1) + ' mg/hr ÷ 10 mg/mL = ' + num(mh / 10, 2) + ' mL/hr (500 mg في 50 mL)' });
+    }
+    return {
+      head: head, steps: steps,
+      notes: [NOTE, 'التسريب المستمر للنزيف الجراحي فقط حسب المونوجراف؛ للنزيف غير الجراحي مفيش دليل كافي.', 'يتجنب في القصور الكلوي الشديد، وقلل الجرعة في المتوسط.'],
+      refs: [R_TXA]
+    };
+  }
+});
+
+N.reg({
+  id: 'neo_etam', group: 'neo',
+  title: 'Etamsylate (دايسينون)',
+  sub: '12.5 mg/kg كل 6 ساعات — أول 4 أيام',
+  refs: [R_ETA, R_BNFC],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 5, req: true },
+    { key: 'conc', label: 'تركيز الأمبول', unit: 'mg/mL', type: 'num', min: 10, max: 300, req: true }
+  ],
+  run: function (v) {
+    var w = +v.wt, mg = 12.5 * w, ml = mg / (+v.conc);
+    return {
+      head: '12.5 mg/kg = ' + num(mg, 1) + ' mg (' + num(ml, 2) + ' mL) كل 6 ساعات',
+      steps: [
+        { t: '١. الجرعة', d: '12.5 mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg' },
+        { t: '٢. الحجم', d: num(mg, 1) + ' ÷ ' + num(+v.conc, 0) + ' mg/mL = ' + num(ml, 2) + ' mL' },
+        { t: '٣. الجدول', d: 'كل 6 ساعات لمدة 4 أيام = ' + num(mg * 4, 1) + ' mg/day، و' + num(mg * 16, 1) + ' mg إجمالي الأربع أيام' }
+      ],
+      notes: [NOTE, 'الدواعي في الـSmPC: وقاية وعلاج النزف حول البطينات في حديثي الولادة أقل من 1.5 kg، ويُعطى خلال ساعة من الولادة.', 'يوقف لو حصلت حرارة. يحتوي على sodium metabisulphite — خطر حساسية، ويتجنب في الربو المؤكد.'],
+      refs: [R_ETA]
+    };
+  }
+});
+
+};
+__mods["neo_alert"] = function(module, exports, require) {
+/* Neonatal high-alert drugs: calcium gluconate and adenosine, transcribed from the neonatal monographs. */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+
+var R_CA = 'Queensland Clinical Guidelines. Neonatal medicine: Calcium gluconate (NeoMedQ). Clinical Excellence Queensland — 0.11 mmol/kg (0.5 mL/kg) في الحالة الحادة على 5 دقايق، وصيانة 0.44–2.2 mmol/kg/day.';
+var R_AD = 'Queensland Clinical Guidelines. Neonatal medicine: Adenosine (NeoMedQ). Clinical Excellence Queensland — 0.1 mg/kg بلعة سريعة، وأقصى جرعة واحدة 0.3 mg/kg.';
+
+N.reg({
+  id: 'neo_caglu', group: 'neo',
+  title: 'Calcium gluconate 10%',
+  sub: '0.5 mL/kg حاد — على 5 دقايق',
+  refs: [R_CA],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'mode', label: 'الاستخدام', unit: '', type: 'choice', req: true, choices: ['حالة حادة (hypocalcaemia / hyperkalaemia)', 'صيانة يومية'] }
+  ],
+  run: function (v) {
+    var w = +v.wt, acute = String(v.mode).indexOf('حالة حادة') >= 0;
+    if (acute) {
+      var mmol = 0.11 * w, ml = 0.5 * w;
+      return {
+        head: num(ml, 2) + ' mL من 10% (' + num(mmol, 3) + ' mmol) على 5 دقايق',
+        steps: [
+          { t: '١. الجرعة', d: '0.11 mmol/kg × ' + num(w) + ' kg = ' + num(mmol, 3) + ' mmol' },
+          { t: '٢. الحجم', d: num(mmol, 3) + ' ÷ 0.22 mmol/mL = ' + num(ml, 2) + ' mL من محلول 10% (0.5 mL/kg)' },
+          { t: '٣. الإعطاء', d: 'وريدي على 5 دقايق، من غير تخفيف أو مع حجم مساوي من محلول متوافق. في حالة السكتة القلبية بلعة سريعة' },
+          { t: '٤. التكرار', d: 'في نقص الكالسيوم: كل 6 ساعات حسب الحاجة. لو في تغيّرات ECG: جرعة تانية بعد 5 دقايق من نهاية الجرعة الأولى' }
+        ],
+        notes: ['تحت إشراف طبيب/NNP. راقب ECG ومكان الحقن — التسرب بيسبب necrosis وتكلس.', 'لا يُخلط مع البيكربونات في نفس الخط — بيترسب.'],
+        refs: [R_CA]
+      };
+    }
+    var perDay = 0.66 * w, mlDay = 3 * w;
+    return {
+      head: 'صيانة: ' + num(perDay, 2) + ' mmol/day = ' + num(mlDay, 1) + ' mL/day (' + num(mlDay / 24, 2) + ' mL/hr)',
+      steps: [
+        { t: '١. الجرعة', d: '0.66 mmol/kg/day × ' + num(w) + ' kg = ' + num(perDay, 2) + ' mmol/day' },
+        { t: '٢. الحجم', d: num(perDay, 2) + ' ÷ 0.22 = ' + num(mlDay, 1) + ' mL/day من 10%' },
+        { t: '٣. المعدل', d: num(mlDay, 1) + ' ÷ 24 = ' + num(mlDay / 24, 2) + ' mL/hr مع سوائل الصيانة' },
+        { t: '٤. المدى', d: 'المدى المنشور 0.44–2.2 mmol/kg/day = ' + num(0.44 * w, 2) + '–' + num(2.2 * w, 2) + ' mmol/day، ويُعدّل على الكالسيوم المتأين والـECG' }
+      ],
+      notes: ['البداية 0.66 mmol/kg/day (3 mL/kg/day) حسب المونوجراف.'],
+      refs: [R_CA]
+    };
+  }
+});
+
+N.reg({
+  id: 'neo_adenosine', group: 'crit',
+  title: 'Adenosine (SVT)',
+  sub: '0.1 mg/kg بلعة سريعة + flush',
+  refs: [R_AD],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 40, req: true },
+    { key: 'n', label: 'رقم الجرعة', unit: '', type: 'choice', req: true, choices: ['الأولى — 0.1 mg/kg', 'التانية — 0.15 mg/kg', 'التالتة — 0.2 mg/kg', 'الرابعة — 0.25 mg/kg', 'الخامسة — 0.3 mg/kg (الحد الأقصى)'] }
+  ],
+  run: function (v) {
+    var w = +v.wt, s = String(v.n);
+    var per = s.indexOf('0.1') >= 0 ? 0.1 : s.indexOf('0.15') >= 0 ? 0.15 : s.indexOf('0.2') >= 0 ? 0.2 : s.indexOf('0.25') >= 0 ? 0.25 : 0.3;
+    var mg = per * w, ml = mg / 3;
+    return {
+      head: num(mg, 2) + ' mg = ' + num(ml, 2) + ' mL بلعة سريعة + flush',
+      steps: [
+        { t: '١. الجرعة', d: num(per, 2) + ' mg/kg × ' + num(w) + ' kg = ' + num(mg, 2) + ' mg' },
+        { t: '٢. الحجم', d: num(mg, 2) + ' ÷ 3 mg/mL (الأمبول 6 mg/2 mL) = ' + num(ml, 2) + ' mL، أو تُخفف لـ0.3 mg/mL لو الحجم صغير' },
+        { t: '٣. الإعطاء', d: 'بلعة وريدية سريعة على 1–2 ثانية، وبعدها فوراً بلعة محلول ملح 0.9% (flush). استخدم أقرب وصلة وريدية للطفل، وممنوع من الـsilastic CVL' },
+        { t: '٤. التكرار', d: 'لو ما وقفش الـSVT: كرر بعد 1–2 دقيقة بزيادة 0.05–0.1 mg/kg كل مرة، وأقصى جرعة واحدة 0.3 mg/kg = ' + num(0.3 * w, 2) + ' mg' }
+      ],
+      notes: ['BNFc بيدي 150 micrograms/kg كجرعة أولى، وكوينزلاند بتدي 100 micrograms/kg (0.1 mg/kg) — الفرق موجود بين المرجعين، والحاسبة دي ماشية على أرقام كوينزلاند. راجع بروتوكول وحدتك.', 'ممنوع لو في long QT، AV block درجة 2 أو 3، أو sick sinus. الكافيين والأمينوفيلين بيقللوا فعاليته.', 'محتاج مراقبة ECG وضغط مستمرة، وبحضور طبيب/NNP.'],
+      refs: [R_AD]
+    };
+  }
+});
+
+};
+__mods["neo_electro"] = function(module, exports, require) {
+/* High-alert electrolytes: potassium chloride, sodium bicarbonate, hypertonic 3% sodium chloride.
+   Doses transcribed from the Queensland Children's Hospital resuscitation drug dosage book (CREDD). */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+
+var CREDD = "Children's Health Queensland. Children's Resuscitation Emergency Drug Dosage (CREDD), 2.5 kg edition — عمود الجرعة/kg: Potassium Chloride 0.3 mmol/kg على ساعة، Sodium Bicarbonate 8.4% 1 mmol/kg مخفّف، Sodium Chloride 3% 3 mL/kg على 10 دقايق.";
+
+N.reg({
+  id: 'neo_kcl', group: 'neo',
+  title: 'Potassium chloride (نقص البوتاسيوم)',
+  sub: '0.3 mmol/kg على ساعة',
+  refs: [CREDD],
+  fields: [{ key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true }],
+  run: function (v) {
+    var w = +v.wt, mmol = 0.3 * w, ml = mmol / 0.1;
+    return {
+      head: num(mmol, 2) + ' mmol = ' + num(ml, 1) + ' mL على ساعة',
+      steps: [
+        { t: '١. الجرعة', d: '0.3 mmol/kg × ' + num(w) + ' kg = ' + num(mmol, 2) + ' mmol' },
+        { t: '٢. الحجم', d: num(mmol, 2) + ' ÷ 0.1 mmol/mL = ' + num(ml, 1) + ' mL من محلول جاهز 10 mmol في 100 mL (0.29% NaCl) — يعني ' + num(3 * w, 1) + ' mL/kg' },
+        { t: '٣. الإعطاء', d: 'تسريب على ساعة كاملة (0.3 mmol/kg/hour). ممنوع الدفع الوريدي السريع' },
+        { t: '٤. المتابعة', d: 'أعد قياس البوتاسيوم بعد الساعة، وحد أقصى عادة 0.5 mmol/kg في المرة' }
+      ],
+      notes: ['الجرعة دي (0.3 mmol/kg على ساعة بتركيز 100 mmol/L) هي بروتوكول كتاب الإنعاش CREDD، إصدار 2019 — أعلى من حدود BNFc المعتادة: 0.2 mmol/kg/hour كحد أقصى للسرعة، وتركيز طرفي عادةً مش أكتر من 40 mmol/L. لو وحدتك بتلتزم بحدود BNFc، السرعة والتركيز دول أقل — راجع البروتوكول.', 'ممنوع من غير تخفيف وممنوع push — بيسبب سكتة قلبية.', 'الأفضل عن طريق مضخة، وراقب ECG لو البوتاسيوم أقل من 2.5 أو في تغيّرات.', 'لو الطفل بلا بول كافي، راجع الطبيب قبل الإعطاء.'],
+      refs: [CREDD]
+    };
+  }
+});
+
+N.reg({
+  id: 'neo_bicarb', group: 'neo',
+  title: 'Sodium bicarbonate 8.4%',
+  sub: '1 mmol/kg مخفّف 1:1 على 5 دقايق',
+  refs: [CREDD],
+  fields: [{ key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true }],
+  run: function (v) {
+    var w = +v.wt, mmol = 1 * w, ml84 = mmol, mlTot = ml84 * 2;
+    return {
+      head: num(mmol, 2) + ' mmol = ' + num(ml84, 1) + ' mL من 8.4% تُخفف لـ' + num(mlTot, 1) + ' mL',
+      steps: [
+        { t: '١. الجرعة', d: '1 mmol/kg × ' + num(w) + ' kg = ' + num(mmol, 2) + ' mmol' },
+        { t: '٢. الحجم من 8.4%', d: '1 mmol/mL → ' + num(ml84, 1) + ' mL' },
+        { t: '٣. التخفيف', d: 'أضف حجم مساوي من ماء معقم للحقن أو دكستروز 5%: ' + num(ml84, 1) + ' + ' + num(ml84, 1) + ' = ' + num(mlTot, 1) + ' mL بتركيز 0.5 mmol/mL' },
+        { t: '٤. الإعطاء', d: 'وريدي على 5 دقايق في وريد كبير. ممنوع الخلط مع أي دواء تاني في نفس الخط — وبالأخص الكالسيوم (بيترسب)' }
+      ],
+      notes: ['مش من أول خط في الإنعاش — التهوية والدورة الدموية الأول. الاستخدام عادة لو في acidosis شديد مؤكد بالغازات.', 'في حديثي الولادة الجرعة أقل من الأطفال الأكبر (0.5–1 mmol/kg) — راجع بروتوكول الوحدة.', 'بيزوّد كربون الدم؛ لو الطفل بينفع يتنفس يخرج بسرعة — راقب الغازات بعد الجرعة.'],
+      refs: [CREDD]
+    };
+  }
+});
+
+N.reg({
+  id: 'neo_nacl3', group: 'neo',
+  title: 'Sodium chloride 3% (مركّز)',
+  sub: '3 mL/kg على 10 دقايق',
+  refs: [CREDD],
+  fields: [{ key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true }],
+  run: function (v) {
+    var w = +v.wt, ml = 3 * w, mmol = 0.5 * ml;
+    return {
+      head: num(ml, 1) + ' mL على 10 دقايق (' + num(mmol, 2) + ' mmol صوديوم)',
+      steps: [
+        { t: '١. الحجم', d: '3 mL/kg × ' + num(w) + ' kg = ' + num(ml, 1) + ' mL من محلول 3%' },
+        { t: '٢. الصوديوم', d: num(ml, 1) + ' mL × 0.5 mmol/mL = ' + num(mmol, 2) + ' mmol' },
+        { t: '٣. الإعطاء', d: 'تسريب على 10 دقايق عن طريق وريد مركزي أو وريد كبير — مش وريد طرفي صغير' },
+        { t: '٤. الاستخدام', d: 'ارتفاع ضغط الدماغي (raised ICP) أو تشنجات نقص الصوديوم الحادة' }
+      ],
+      notes: ['ممنوع في حالة الجفاف أو زيادة الصوديوم. ممنوع الوصول لصوديوم 145+ بسرعة — خطر osmotic demyelination لو التصحيح سريع.', 'محتاج مراقبة صوديوم قبل وبعد الجرعة، والأفضل مع طبيب/NNP.', 'لو الهدف تصحيح نقص الصوديوم المزمن، المعدل المطلوب أقل بكثير من جرعة التشنجات دي.'],
+      refs: [CREDD]
+    };
+  }
+});
+
+};
+__mods["neo_vanc"] = function(module, exports, require) {
+/* Vancomycin for infants 0-90 days: loading dose plus continuous infusion dosed by serum creatinine and corrected gestational age. */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+var R = "The Royal Children's Hospital Melbourne. Clinical Practice Guidelines: Vancomycin — Infants 0–90 days, continuous infusion: تحميل 15 mg/kg على ساعة، وبعدها 50 mg/kg/day (CGA ≥40 أسبوع وcreatinine <40)، 40 (CGA <40 وcreatinine <40)، 30 (creatinine 40–60)، 20 (creatinine >60).";
+
+N.reg({
+  id: 'neo_vanc', group: 'neo',
+  title: 'Vancomycin (فانكومايسين)',
+  sub: 'تحميل 15 mg/kg + تسريب مستمر',
+  refs: [R],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
+    { key: 'cga', label: 'العمر الحملي المصحّح (CGA)', unit: 'أسبوع', type: 'num', min: 22, max: 60, req: true },
+    { key: 'cr', label: 'الكرياتينين في الدم', unit: 'micromol/L', type: 'num', min: 10, max: 400, req: true }
+  ],
+  run: function (v) {
+    var w = +v.wt, cga = +v.cga, cr = +v.cr;
+    var band, perKg;
+    if (cr < 40 && cga >= 40) { perKg = 50; band = 'creatinine <40 و CGA ≥40 أسبوع'; }
+    else if (cr < 40) { perKg = 40; band = 'creatinine <40 و CGA <40 أسبوع'; }
+    else if (cr <= 60) { perKg = 30; band = 'creatinine 40–60'; }
+    else { perKg = 20; band = 'creatinine >60'; }
+    var load = 15 * w, perDay = perKg * w, perHr = perDay / 24;
+    return {
+      head: 'تحميل ' + num(load, 1) + ' mg، وبعدها ' + num(perDay, 1) + ' mg/day = ' + num(perHr, 2) + ' mg/hr',
+      steps: [
+        { t: '١. التحميل', d: '15 mg/kg × ' + num(w) + ' kg = ' + num(load, 1) + ' mg وريدياً على ساعة كاملة' },
+        { t: '٢. اختيار الشريحة', d: 'CGA ' + num(cga, 0) + ' أسبوع و creatinine ' + num(cr, 0) + ' → ' + band + ' = ' + perKg + ' mg/kg/day' },
+        { t: '٣. جرعة اليوم', d: perKg + ' mg/kg/day × ' + num(w) + ' kg = ' + num(perDay, 1) + ' mg/day' },
+        { t: '٤. معدل التسريب', d: num(perDay, 1) + ' ÷ 24 = ' + num(perHr, 2) + ' mg/hr تسريب مستمر، يبدأ بعد جرعة التحميل' },
+        { t: '٥. المراقبة', d: 'عيّنة تركيز ثابت بعد 24–36 ساعة من بدء التسريب، الهدف 17–25 mg/L، والعينة من وصلة تانية غير وصلة التسريب' }
+      ],
+      notes: ['جرعة التحميل 15 mg/kg دي خاصة بالتسريب المستمر بس. RCH مابيوصيش بجرعة تحميل في الجرعات المتقطعة (intermittent) للأطفال 0–90 يوم — فلو وحدتك بتدي فانكومايسين متقطع، الجرعة دي مش بتنطبق.', 'هدف 17–25 mg/L ده تركيز عشوائي (random) للتسريب المستمر. في الجرعات المتقطعة الهدف مختلف: AUC 400–650.', 'أقصى جرعة يومية 80 mg/kg/day من غير استشارة متخصص. لو الكرياتينين أعلى من المدى الطبيعي أو الطفل على ECMO/غسيل كلى: استشير صيدلي أو متخصص.', 'الجدول للأطفال من 0 لـ90 يوم. لو عندك بروتوكول وحدة بجدول تاني (NeoFax أو BNFc) الأرقام ممكن تختلف — التزم ببروتوكول وحدتك.', 'التسريب على ساعة كاملة مهم — السرعة بتسبب vancomycin infusion reaction.'],
+      refs: [R]
+    };
+  }
+});
+
+};
+__mods["neo_gluc2"] = function(module, exports, require) {
+/* Glucose dilution for neonatal hypoglycaemia. */
+'use strict';
+var N = require('./core.js');
+var num = N.num;
+var R_PES = 'Thornton PS, Stanley CA, De Leon DD, et al. Pediatric Endocrine Society recommendations for persistent hypoglycemia in neonates, infants and children. J Pediatr. 2015;167(2):238–245 — 2 mL/kg من D10 (200 mg/kg جلوكوز) كجرعة أولى.';
+
+N.reg({
+  id: 'neo_gluc_mix', group: 'neo',
+  title: 'تخفيف الجلوكوز (D25/D50 → D10)',
+  sub: 'إزاي تعمل D10 من المتاح',
+  refs: [R_PES],
+  fields: [
+    { key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.4, max: 10, req: true },
+    { key: 'stock', label: 'التركيز المتاح عندك', unit: '%', type: 'choice', req: true, choices: ['D25 (25%)', 'D50 (50%)'] }
+  ],
+  run: function (v) {
+    var w = +v.wt, stock = String(v.stock).indexOf('D50') >= 0 ? 50 : 25;
+    var target = 10, vol = 2 * w, stockMl = vol * target / stock, water = vol - stockMl;
+    return {
+      head: 'اعمل ' + num(vol, 1) + ' mL من D10: ' + num(stockMl, 2) + ' mL من D' + stock + ' + ' + num(water, 2) + ' mL ماء معقم للحقن',
+      steps: [
+        { t: '١. الحجم المطلوب', d: '2 mL/kg × ' + num(w) + ' kg = ' + num(vol, 1) + ' mL من D10 (يعني ' + num(0.2 * w, 2) + ' g جلوكوز)' },
+        { t: '٢. حجم الـD' + stock, d: num(vol, 1) + ' × 10 ÷ ' + stock + ' = ' + num(stockMl, 2) + ' mL' },
+        { t: '٣. الماء', d: num(vol, 1) + ' − ' + num(stockMl, 2) + ' = ' + num(water, 2) + ' mL ماء معقم للحقن (أو D5)' },
+        { t: '٤. الإعطاء', d: 'وريدي ببطء، وبعدها تسريب مستمر وإعادة قياس السكر بعد 20–30 دقيقة' }
+      ],
+      notes: ['الأفضل D10 جاهز من الشركة — الخلط في الوحدة بيزوّد خطر التلوث والخطأ الحسابي.', 'لو محتاج تركيز أعلى من 12.5% في وريد طرفي: ممنوع — يحتاج وريد مركزي.'],
+      refs: [R_PES]
+    };
+  }
+});
+
+N.reg({
+  id: 'neo_gluc_25', group: 'neo',
+  title: 'جلوكوز 25% (لو مفيش D10)',
+  sub: '0.8 mL/kg = 200 mg/kg',
+  refs: [R_PES],
+  fields: [{ key: 'wt', label: 'الوزن', unit: 'kg', type: 'num', min: 0.4, max: 10, req: true }],
+  run: function (v) {
+    var w = +v.wt, ml = 0.8 * w, ml10 = 2 * w;
+    return {
+      head: num(ml, 2) + ' mL من D25% = 200 mg/kg (تساوي ' + num(ml10, 1) + ' mL من D10)',
+      steps: [
+        { t: '١. الجلوكوز المطلوب', d: '0.2 g/kg × ' + num(w) + ' kg = ' + num(0.2 * w, 2) + ' g' },
+        { t: '٢. لو عندك D25%', d: num(0.2 * w, 2) + ' g ÷ 0.25 g/mL = ' + num(ml, 2) + ' mL' },
+        { t: '٣. لو عندك D10%', d: num(0.2 * w, 2) + ' g ÷ 0.1 g/mL = ' + num(ml10, 1) + ' mL — وده المفضّل' },
+        { t: '٤. التحذير', d: 'D25% تركيز عالي: ممنوع في وريد طرفي، وممنوع الدفع السريع — لازم تخفيف لـD10 إلا لو البروتوكول بيسمح بغير كده' }
+      ],
+      notes: ['المرجع بيوصي بـ2 mL/kg من D10 كجرعة أولى. استخدام D25 مباشرة مش هو التوصية الأصلية — الحاسبة دي بس للحساب لو D10 مش متاح.', 'التركيزات فوق 12.5% في وريد طرفي بتسبب phlebitis ونخر.'],
+      refs: [R_PES]
+    };
+  }
+});
+
+};
+__mods["bot"] = function(module, exports, require) {
+/* The bot's conversation logic, shared by the Node (polling) and Worker (webhook) hosts.
+   Hosts provide: send(chatId, text, keyboard) and store {get,set,del}. */
+'use strict';
+var N = require('./core.js');
+var render = require('./render.js');
+
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function parseNum(raw) {
+  if (raw === undefined || raw === null) return NaN;
+  var s = String(raw).trim();
+  s = s.replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
+  s = s.replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); });
+  s = s.replace(/٫/g, '.').replace(/[،,\s]/g, '').replace(/%/g, '');
+  var m = s.match(/-?\d+(\.\d+)?/);
+  return m ? parseFloat(m[0]) : NaN;
+}
+
+function chunks(text, size) {
+  size = size || 3800;
+  if (text.length <= size) return [text];
+  var parts = [], buf = '';
+  text.split('\n\n').forEach(function (block) {
+    if ((buf + '\n\n' + block).length > size) {
+      if (buf) parts.push(buf);
+      buf = block.length > size ? block.slice(0, size) : block;
+    } else {
+      buf = buf ? buf + '\n\n' + block : block;
+    }
+  });
+  if (buf) parts.push(buf);
+  return parts;
+}
+
+var MENU_TEXT = '🧮 <b>Nursing calculators</b>\n\nEvery calculator shows the formula with your numbers in it, and the source it comes from.\nPick a section:';
+
+module.exports = function createBot(o) {
+  var sendRaw = o.send;                 // async (chatId, text, keyboard)
+  var store = o.store;                  // {get,set,del} async
+  var ownerId = o.ownerId ? String(o.ownerId).trim() : '';
+  /* Allow-list of Telegram user ids, from configuration: ALLOWED_IDS (comma separated) wins,
+     otherwise the single OWNER_ID. Hosts pass it in as o.allowedIds. */
+  var allowed = (function () {
+    var list = o.allowedIds;
+    if (typeof list === 'string') list = list.split(',');
+    list = (list || []).map(function (x) { return String(x).trim(); }).filter(function (x) { return x.length > 0; });
+    if (!list.length) list = ownerId ? [ownerId] : [];
+    return list;
+  })();
+  function isAllowed(id) { return allowed.indexOf(String(id)) >= 0; }
+  /* In a group the update carries the group as the chat and the human as the sender, so a chat
+     is allowed when either its id or the sender's id is on the list. In a private chat both are
+     the same id. */
+  function isAllowedChat(chatId, fromId) { return isAllowed(chatId) || isAllowed(fromId); }
+  var ttl = o.ttl || 3600;
+
+  function key(chatId) { return 's:' + chatId; }
+
+  async function send(chatId, text, keyboard) {
+    var parts = chunks(text);
+    for (var i = 0; i < parts.length; i++) {
+      await sendRaw(chatId, parts[i], i === parts.length - 1 ? keyboard : null);
+    }
+  }
+
+  function menuKeyboard() {
+    var kb = [], row = [];
+    N.GROUPS.forEach(function (g) {
+      row.push({ text: g.emoji + ' ' + g.title, callback_data: 'g:' + g.id });
+      if (row.length === 2) { kb.push(row); row = []; }
+    });
+    if (row.length) kb.push(row);
+    kb.push([{ text: '📚 All sources', callback_data: 'src' }]);
+    return kb;
+  }
+
+  function groupKeyboard(gid) {
+    var kb = N.CALCS.filter(function (c) { return c.group === gid; })
+      .map(function (c) { return [{ text: c.title, callback_data: 'c:' + c.id }]; });
+    kb.push([{ text: '⬅️ Menu', callback_data: 'menu' }]);
+    return kb;
+  }
+
+  function calcKeyboard(id) {
+    return [[{ text: '🔁 Calculate again', callback_data: 'c:' + id }], [{ text: '⬅️ Menu', callback_data: 'menu' }]];
+  }
+
+  function askField(c, i) {
+    var f = c.fields[i];
+    if (!f) return '';
+    var head = 'Enter <b>' + esc(f.label) + '</b>' + (f.unit ? ' (' + esc(f.unit) + ')' : '');
+    if (f.type === 'choice') {
+      var lines = f.choices.map(function (ch, k) { return (k + 1) + ') ' + ch; }).join('\n');
+      return head + '\n' + lines + '\n\nSend the option number.';
+    }
+    var hint = 'Accepted range: ' + f.min + '–' + f.max;
+    if (f.req === false) hint += '\nNot available? Send /skip';
+    return head + '\n' + hint;
+  }
+
+  async function startCalc(chatId, id) {
+    var c = N.byId(id);
+    if (!c) return send(chatId, 'That calculator does not exist.', menuKeyboard());
+    await store.set(key(chatId), JSON.stringify({ calcId: id, idx: 0, vals: {} }), ttl);
+    return send(chatId, '<b>' + esc(c.title) + '</b>\n' + esc(c.sub || '') + '\n\n' + askField(c, 0), [
+      [{ text: '❌ Cancel', callback_data: 'menu' }]
+    ]);
+  }
+
+  async function nextField(chatId, sess) {
+    var c = N.byId(sess.calcId);
+    if (sess.idx >= c.fields.length) return finish(chatId, sess);
+    await store.set(key(chatId), JSON.stringify(sess), ttl);
+    return send(chatId, askField(c, sess.idx), [[{ text: '❌ Cancel', callback_data: 'menu' }]]);
+  }
+
+  async function finish(chatId, sess) {
+    var c = N.byId(sess.calcId);
+    var out;
+    try { out = c.run(sess.vals); }
+    catch (e) {
+      console.error('run ' + c.id + ': ' + (e && e.message));
+      await store.del(key(chatId));
+      return send(chatId, 'Something went wrong in the calculation. Try again.', menuKeyboard());
+    }
+    await store.del(key(chatId));
+    /* The result message carries the formula and the answer only. Everything else lives behind
+       the Details button, which carries a short tag pointing at this calculator and these inputs. */
+    var tag = String(Date.now()).slice(-6) + String(Math.floor(Math.random() * 90) + 10);
+    await store.set('d:' + chatId + ':' + tag, JSON.stringify({ calcId: c.id, vals: sess.vals }), ttl);
+    return send(chatId, render.main(out), [[
+      { text: '⬅️ Menu', callback_data: 'menu' },
+      { text: '📋 Details', callback_data: 'd:' + tag }
+    ]]);
+  }
+
+  async function showDetails(chatId, tag) {
+    var raw = await store.get('d:' + chatId + ':' + tag);
+    if (!raw) return send(chatId, 'Those details have expired. Run the calculation again.', menuKeyboard());
+    var sess;
+    try { sess = JSON.parse(raw); } catch (e) { sess = null; }
+    var c = sess && N.byId(sess.calcId);
+    if (!c) return send(chatId, 'That calculator does not exist.', menuKeyboard());
+    var out;
+    try { out = c.run(sess.vals); }
+    catch (e) { return send(chatId, 'Something went wrong in the calculation. Try again.', menuKeyboard()); }
+    return send(chatId, render.details(out), [[
+      { text: '⬅️ Menu', callback_data: 'menu' },
+      { text: '🔁 Calculate again', callback_data: 'c:' + c.id }
+    ]]);
+  }
+
+  function sourcesText() {
+    var seen = {}, lines = ['📚 <b>Sources for every calculator</b>'];
+    N.CALCS.forEach(function (c) {
+      lines.push('\n<b>' + esc(c.title) + '</b>');
+      (c.refs || []).forEach(function (r) {
+        if (seen[r]) return;
+        seen[r] = 1;
+        lines.push('• ' + esc(r));
+      });
+    });
+    lines.push('\n\nEach calculator also shows its sources with the result.');
+    return lines.join('\n');
+  }
+
+  async function handleText(chatId, text, fromId) {
+    var t = String(text || '').trim();
+
+    if (!allowed.length) {
+      return send(chatId, 'This bot is not configured yet. Your chat id: <code>' + esc(fromId) + '</code>');
+    }
+    if (!isAllowedChat(chatId, fromId)) {
+      return send(chatId, 'This bot is private to its owner.');
+    }
+    if (t === '/start' || t === '/menu' || t === '/help' || t === 'رجوع') {
+      await store.del(key(chatId));
+      return send(chatId, MENU_TEXT, menuKeyboard());
+    }
+    if (t === '/sources' || t === '/مصادر') return send(chatId, sourcesText(), [[{ text: '⬅️ Menu', callback_data: 'menu' }]]);
+    if (t === '/cancel' || t === '/الغاء' || t === 'الغاء') {
+      await store.del(key(chatId));
+      return send(chatId, 'Cancelled. Pick from the menu:', menuKeyboard());
+    }
+
+    var raw = await store.get(key(chatId));
+    var sess = raw ? JSON.parse(raw) : null;
+    if (!sess) return send(chatId, MENU_TEXT, menuKeyboard());
+
+    var c = N.byId(sess.calcId);
+    var f = c.fields[sess.idx];
+    if (!f) { await store.del(key(chatId)); return send(chatId, MENU_TEXT, menuKeyboard()); }
+
+    if (f.type === 'choice') {
+      var k = parseNum(t);
+      if (isNaN(k) || k < 1 || k > f.choices.length) {
+        return send(chatId, 'Pick a number from 1 to ' + f.choices.length + '.\n\n' + askField(c, sess.idx));
+      }
+      sess.vals[f.key] = f.choices[Math.round(k) - 1];
+      sess.idx++;
+      return nextField(chatId, sess);
+    }
+
+    if ((t === '/skip' || t === 'تخطي') && f.req === false) {
+      sess.idx++;
+      return nextField(chatId, sess);
+    }
+
+    var v = parseNum(t);
+    if (isNaN(v)) return send(chatId, 'I need a number. ' + askField(c, sess.idx));
+    if (v < f.min || v > f.max) {
+      return send(chatId, 'That value (' + N.num(v) + ') is outside the expected range (' + f.min + '–' + f.max + '). Check it and send again.\n\n' + askField(c, sess.idx));
+    }
+    sess.vals[f.key] = v;
+    sess.idx++;
+    return nextField(chatId, sess);
+  }
+
+  async function handleCallback(q) {
+    var data = q.data || '';
+    var chatId = q.message.chat.id;
+    var qChat = (q.message && q.message.chat && q.message.chat.id) || (q.from && q.from.id);
+    if (allowed.length && !isAllowedChat(qChat, q.from && q.from.id)) return;
+    if (data === 'menu') { await store.del(key(chatId)); return send(chatId, MENU_TEXT, menuKeyboard()); }
+    if (data === 'src') return send(chatId, sourcesText(), [[{ text: '⬅️ Menu', callback_data: 'menu' }]]);
+    if (data.indexOf('g:') === 0) {
+      var gid = data.slice(2);
+      var g = N.GROUPS.filter(function (x) { return x.id === gid; })[0];
+      return send(chatId, (g ? g.emoji + ' <b>' + esc(g.title) + '</b>' : 'Section'), groupKeyboard(gid));
+    }
+    if (data.indexOf('d:') === 0) return showDetails(chatId, data.slice(2));
     if (data.indexOf('c:') === 0) return startCalc(chatId, data.slice(2));
   }
 
