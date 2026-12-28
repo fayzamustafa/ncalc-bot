@@ -467,7 +467,7 @@ N.reg({
     return {
       head: 'السرعة = ' + num(rate, 1) + ' mL/hr',
       steps: [{ t: '١. الحساب', d: 'mL/hr = (' + num(+v.dose, 3) + ' mcg/kg/min × ' + num(+v.wt) + ' kg × 60) ÷ ' + num(+v.conc, 2) + ' mcg/mL = ' + num(rate, 2) + ' mL/hr' }],
-      notes: ['التركيز لازم يكون اللي في الشيشة فعلاً (الجرعة ÷ الحجم الكلي). البوت مابيفترضش تركيز.'],
+      notes: ['التركيز Noزم يكون اللي في الشيشة فعلاً (الجرعة ÷ الحجم الكلي). البوت مابيفترضش تركيز.'],
       refs: [R_GAT, R_GOM]
     };
   }
@@ -628,8 +628,8 @@ __mods["lab"] = function(module, exports, require) {
 var N = require('./core.js');
 var num = N.num;
 
-var SEX = ['ذكر (male)', 'أنثى (female)'];
-function isF(s) { return String(s).indexOf('أنثى') >= 0; }
+var SEX = ['Male', 'Female'];
+function isF(s) { return String(s).indexOf('Female') >= 0; }
 
 N.reg({
   id: 'nacorr', group: 'lab',
@@ -864,7 +864,7 @@ N.reg({
       head: 'FEUrea = ' + num(f, 1) + '%',
       verdict: txt,
       steps: [{ t: '١. الحساب', d: 'FEUrea = (uUrea × sCr) ÷ (sUrea × uCr) × 100 = ' + num(f, 1) + '%' }],
-      notes: ['مهم: اليوريا في الدم والبول لازم بنفس الوحدة (BUN مع BUN أو urea مع urea). لو مختلطين النتيجة غلط.'],
+      notes: ['مهم: اليوريا في الدم والبول Noزم بنفس الوحدة (BUN مع BUN أو urea مع urea). لو مختلطين النتيجة غلط.'],
       refs: ['Carvounis CP, et al. Kidney Int. 2002;62:2223–2229.']
     };
   }
@@ -897,7 +897,7 @@ __mods["tubes"] = function(module, exports, require) {
 'use strict';
 var N = require('./core.js');
 var num = N.num;
-var SEX = ['ذكر (male)', 'أنثى (female)'];
+var SEX = ['Male', 'Female'];
 
 N.reg({
   id: 'vt', group: 'tubes',
@@ -908,16 +908,16 @@ N.reg({
     'Devine BJ. Drug Intell Clin Pharm. 1974;8:650–655 — معادلة الوزن المثالي.'
   ],
   fields: [
-    { key: 'mode', label: 'Patient', unit: '', type: 'choice', req: true, choices: ['بالغ (IBW من الطول)', 'طفل/حديث (الوزن الفعلي)'] },
+    { key: 'mode', label: 'Patient', unit: '', type: 'choice', req: true, choices: ['Adult (IBW from height)', 'Child/neonate (actual weight)'] },
     { key: 'wt', label: 'Actual weight', unit: 'kg', type: 'num', min: 0.3, max: 300, req: true },
     { key: 'h', label: 'Height (for adults)', unit: 'cm', type: 'num', min: 30, max: 230, req: true },
     { key: 'sex', label: 'Sex', unit: '', type: 'choice', req: true, choices: SEX }
   ],
   run: function (v) {
-    var adult = String(v.mode).indexOf('بالغ') >= 0;
+    var adult = String(v.mode).indexOf('Adult') >= 0;
     var base, label;
     if (adult) {
-      var inch = (+v.h) / 2.54, f = String(v.sex).indexOf('أنثى') >= 0;
+      var inch = (+v.h) / 2.54, f = String(v.sex).indexOf('Female') >= 0;
       base = (f ? 45.5 : 50) + 2.3 * (inch - 60);
       label = 'PBW (Devine) من الطول ' + num(+v.h, 0) + ' سم = ' + num(base, 1) + ' kg';
     } else {
@@ -1031,14 +1031,14 @@ N.reg({
   sub: 'Glasgow Coma Scale 3–15',
   refs: [R_TEA],
   fields: [
-    { key: 'eye', label: 'Eye opening', unit: '', type: 'choice', req: true, choices: ['4 — تلقائي', '3 — على الصوت', '2 — على الألم', '1 — مفيش'] },
-    { key: 'verbal', label: 'Verbal', unit: '', type: 'choice', req: true, choices: ['5 — متوجه', '4 — مرتبك', '3 — كلام غير مناسب', '2 — أصوات غير مفهومة', '1 — مفيش'] },
-    { key: 'motor', label: 'Motor', unit: '', type: 'choice', req: true, choices: ['6 — بينفذ الأوامر', '5 — بيبعد الألم', '4 — انسحاب من الألم', '3 — flexion غير طبيعي', '2 — extension', '1 — مفيش'] },
-    { key: 'intub', label: 'Ventilated?', unit: '', type: 'choice', req: true, choices: ['لا', 'نعم'] }
+    { key: 'eye', label: 'Eye opening', unit: '', type: 'choice', req: true, choices: ['4 — spontaneous', '3 — to voice', '2 — to pain', '1 — none'] },
+    { key: 'verbal', label: 'Verbal', unit: '', type: 'choice', req: true, choices: ['5 — oriented', '4 — confused', '3 — inappropriate words', '2 — incomprehensible sounds', '1 — none'] },
+    { key: 'motor', label: 'Motor', unit: '', type: 'choice', req: true, choices: ['6 — obeys commands', '5 — localises pain', '4 — withdraws from pain', '3 — abnormal flexion', '2 — extension', '1 — none'] },
+    { key: 'intub', label: 'Ventilated?', unit: '', type: 'choice', req: true, choices: ['No', 'Yes'] }
   ],
   run: function (v) {
     var e = parseInt(v.eye, 10), ver = parseInt(v.verbal, 10), m = parseInt(v.motor, 10);
-    var intub = String(v.intub).indexOf('نعم') >= 0;
+    var intub = String(v.intub).indexOf('Yes') >= 0;
     var total = e + m + (intub ? 0 : ver);
     var max = intub ? 10 : 15;
     var sev = intub ? 'متنبب: النتيجة من ' + max + '، وV بتتسجل 1T' :
@@ -1063,9 +1063,9 @@ N.reg({
   sub: 'Paediatric GCS',
   refs: [R_REI, R_TEA],
   fields: [
-    { key: 'eye', label: 'Eye opening', unit: '', type: 'choice', req: true, choices: ['4 — تلقائي', '3 — على الصوت', '2 — على الألم', '1 — مفيش'] },
-    { key: 'verbal', label: 'Verbal ( paediatric )', unit: '', type: 'choice', req: true, choices: ['5 — أصوات/مناغاة مناسبة للعمر', '4 — بيعيط بس بيهدى', '3 — بيعيط بشكل غير مناسب', '2 — متململ، بيأن من الألم', '1 — مفيش'] },
-    { key: 'motor', label: 'Motor', unit: '', type: 'choice', req: true, choices: ['6 — حركة تلقائية مناسبة للعمر', '5 — بيبعد الألم', '4 — انسحاب من الألم', '3 — flexion غير طبيعي', '2 — extension', '1 — مفيش'] }
+    { key: 'eye', label: 'Eye opening', unit: '', type: 'choice', req: true, choices: ['4 — spontaneous', '3 — to voice', '2 — to pain', '1 — none'] },
+    { key: 'verbal', label: 'Verbal ( paediatric )', unit: '', type: 'choice', req: true, choices: ['5 — age-appropriate sounds/babbling', '4 — cries but consolable', '3 — inappropriate crying', '2 — restless, moans to pain', '1 — none'] },
+    { key: 'motor', label: 'Motor', unit: '', type: 'choice', req: true, choices: ['6 — age-appropriate spontaneous movement', '5 — localises pain', '4 — withdraws from pain', '3 — abnormal flexion', '2 — extension', '1 — none'] }
   ],
   run: function (v) {
     var e = parseInt(v.eye, 10), ver = parseInt(v.verbal, 10), m = parseInt(v.motor, 10);
@@ -1086,11 +1086,11 @@ N.reg({
   sub: 'newborn assessment 0–10',
   refs: [R_APG],
   fields: [
-    { key: 'a', label: 'Appearance (colour)', unit: '', type: 'choice', req: true, choices: ['2 — وردي كامل', '1 — الجسم وردي والأطراف زرقاء', '0 — أزرق/شاحب كامل'] },
-    { key: 'p', label: 'Pulse', unit: '', type: 'choice', req: true, choices: ['2 — أكثر من 100', '1 — أقل من 100', '0 — مفيش'] },
-    { key: 'g', label: 'Grimace (response)', unit: '', type: 'choice', req: true, choices: ['2 — بكاء/سعال/عطس', '1 — تكشيرة أو بكاء ضعيف', '0 — مفيش استجابة'] },
-    { key: 'act', label: 'Activity (muscle tone)', unit: '', type: 'choice', req: true, choices: ['2 — حركة نشطة مثنية', '1 — بعض الثني', '0 — مرتخي'] },
-    { key: 'r', label: 'Respiration', unit: '', type: 'choice', req: true, choices: ['2 — بكاء قوي وتنفس منتظم', '1 — تنفس غير منتظم أو بكاء ضعيف', '0 — مفيش تنفس'] }
+    { key: 'a', label: 'Appearance (colour)', unit: '', type: 'choice', req: true, choices: ['2 — completely pink', '1 — body pink, extremities blue', '0 — completely blue/pale'] },
+    { key: 'p', label: 'Pulse', unit: '', type: 'choice', req: true, choices: ['2 — over 100', '1 — under 100', '0 — none'] },
+    { key: 'g', label: 'Grimace (response)', unit: '', type: 'choice', req: true, choices: ['2 — cry/cough/sneeze', '1 — grimace or weak cry', '0 — none استجابة'] },
+    { key: 'act', label: 'Activity (muscle tone)', unit: '', type: 'choice', req: true, choices: ['2 — active flexed movement', '1 — some flexion', '0 — flaccid'] },
+    { key: 'r', label: 'Respiration', unit: '', type: 'choice', req: true, choices: ['2 — strong cry, regular breathing', '1 — irregular breathing or weak cry', '0 — none تنفس'] }
   ],
   run: function (v) {
     var a = parseInt(v.a, 10), p = parseInt(v.p, 10), g = parseInt(v.g, 10), act = parseInt(v.act, 10), r = parseInt(v.r, 10);
@@ -1113,17 +1113,17 @@ N.reg({
   fields: [
     { key: 'rr', label: 'Respiratory rate', unit: '/min', type: 'num', min: 4, max: 60, req: true },
     { key: 'spo2', label: 'SpO2 (Scale 1)', unit: '%', type: 'num', min: 50, max: 100, req: true },
-    { key: 'o2', label: 'On oxygen?', unit: '', type: 'choice', req: true, choices: ['هوا (Air)', 'أكسجين'] },
+    { key: 'o2', label: 'On oxygen?', unit: '', type: 'choice', req: true, choices: ['Air', 'Oxygen'] },
     { key: 'sbp', label: 'Systolic BP', unit: 'mmHg', type: 'num', min: 40, max: 300, req: true },
     { key: 'hr', label: 'Pulse', unit: '/min', type: 'num', min: 20, max: 250, req: true },
-    { key: 'loc', label: 'Consciousness', unit: '', type: 'choice', req: true, choices: ['Alert (واعي)', 'CVPU (مش واعي تماماً)'] },
+    { key: 'loc', label: 'Consciousness', unit: '', type: 'choice', req: true, choices: ['Alert', 'CVPU (not fully alert)'] },
     { key: 'temp', label: 'Temperature', unit: '°C', type: 'num', min: 30, max: 43, req: true }
   ],
   run: function (v) {
     var rr = +v.rr, spo2 = +v.spo2, sbp = +v.sbp, hr = +v.hr, temp = +v.temp;
     var s1 = rr <= 8 ? 3 : rr <= 11 ? 1 : rr <= 20 ? 0 : rr <= 24 ? 2 : 3;
     var s2 = spo2 >= 96 ? 0 : spo2 >= 94 ? 1 : spo2 >= 92 ? 2 : 3;
-    var s3 = String(v.o2).indexOf('أكسجين') >= 0 ? 2 : 0;
+    var s3 = String(v.o2).indexOf('Oxygen') >= 0 ? 2 : 0;
     var s4 = sbp <= 90 ? 3 : sbp <= 100 ? 2 : sbp <= 110 ? 1 : sbp <= 219 ? 0 : 3;
     var s5 = hr <= 40 ? 3 : hr <= 50 ? 1 : hr <= 90 ? 0 : hr <= 110 ? 1 : hr <= 130 ? 2 : 3;
     var s6 = String(v.loc).indexOf('Alert') >= 0 ? 0 : 3;
@@ -1139,7 +1139,7 @@ N.reg({
         { t: '١. النقاط', d: 'RR ' + s1 + '، SpO2 ' + s2 + '، O2 ' + s3 + '، SBP ' + s4 + '، HR ' + s5 + '، وعي ' + s6 + '، حرارة ' + s7 },
         { t: '٢. المجموع', d: s1 + ' + ' + s2 + ' + ' + s3 + ' + ' + s4 + ' + ' + s5 + ' + ' + s6 + ' + ' + s7 + ' = ' + total + ' (من 20)، وأعلى بند لوحده = ' + maxSingle }
       ],
-      notes: ['دي Scale 1 للـSpO2 (الافتراضية). Scale 2 للحالات اللي الهدف فيها 88–92% زي COPD — لازم تختارها من الجدول الأصلي مش من البوت.', 'شرائح NEWS2 دي للبالغين؛ الأطفال ليهم PEWS.'],
+      notes: ['دي Scale 1 للـSpO2 (الافتراضية). Scale 2 للحالات اللي الهدف فيها 88–92% زي COPD — Noزم تختارها من الجدول الأصلي مش من البوت.', 'شرائح NEWS2 دي للبالغين؛ الأطفال ليهم PEWS.'],
       refs: [R_NEWS]
     };
   }
@@ -1213,12 +1213,12 @@ N.reg({
   sub: 'pressure ulcer risk 6–23',
   refs: [R_BRA],
   fields: [
-    { key: 's1', label: 'Sensory perception', unit: '', type: 'choice', req: true, choices: ['4 — سليم', '3 — محدود بسيط', '2 — محدود جداً', '1 — غائب تماماً'] },
-    { key: 's2', label: 'Moisture', unit: '', type: 'choice', req: true, choices: ['4 — نادراً', '3 — أحياناً', '2 — غالباً', '1 — دايماً'] },
-    { key: 's3', label: 'Activity', unit: '', type: 'choice', req: true, choices: ['4 — بيتحرك كتير', '3 — بيتحرك أحياناً', '2 — كرسي', '1 — سرير'] },
-    { key: 's4', label: 'Mobility', unit: '', type: 'choice', req: true, choices: ['4 — كامل', '3 — بسيط', '2 — محدود جداً', '1 — ثابت'] },
-    { key: 's5', label: 'Nutrition', unit: '', type: 'choice', req: true, choices: ['4 — ممتاز', '3 — كافي', '2 — غير كافي', '1 — سيء جداً'] },
-    { key: 's6', label: 'Friction & shear', unit: '', type: 'choice', req: true, choices: ['3 — مفيش مشكلة', '2 — مشكلة بسيطة', '1 — مشكلة'] }
+    { key: 's1', label: 'Sensory perception', unit: '', type: 'choice', req: true, choices: ['4 — intact', '3 — slightly limited', '2 — very limited', '1 — completely absent'] },
+    { key: 's2', label: 'Moisture', unit: '', type: 'choice', req: true, choices: ['4 — rarely', '3 — occasionally', '2 — often', '1 — always'] },
+    { key: 's3', label: 'Activity', unit: '', type: 'choice', req: true, choices: ['4 — walks often', '3 — walks occasionally', '2 — chair', '1 — bed'] },
+    { key: 's4', label: 'Mobility', unit: '', type: 'choice', req: true, choices: ['4 — full', '3 — slight', '2 — very limited', '1 — immobile'] },
+    { key: 's5', label: 'Nutrition', unit: '', type: 'choice', req: true, choices: ['4 — excellent', '3 — adequate', '2 — inadequate', '1 — very poor'] },
+    { key: 's6', label: 'Friction & shear', unit: '', type: 'choice', req: true, choices: ['3 — no problem', '2 — mild problem', '1 — problem'] }
   ],
   run: function (v) {
     var t = pick(v, ['s1', 's2', 's3', 's4', 's5', 's6']);
@@ -1238,12 +1238,12 @@ N.reg({
   sub: '0–125',
   refs: [R_MOR],
   fields: [
-    { key: 'm1', label: 'History of falling', unit: '', type: 'choice', req: true, choices: ['0 — لا', '25 — نعم'] },
-    { key: 'm2', label: 'Secondary diagnosis', unit: '', type: 'choice', req: true, choices: ['0 — لا', '15 — نعم'] },
-    { key: 'm3', label: 'Walking aid', unit: '', type: 'choice', req: true, choices: ['0 — مفيش / سرير', '15 — عكاز أو walker', '30 — بيتسند على الأثاث'] },
-    { key: 'm4', label: 'IV line / heparin lock', unit: '', type: 'choice', req: true, choices: ['0 — لا', '20 — نعم'] },
-    { key: 'm5', label: 'Gait', unit: '', type: 'choice', req: true, choices: ['0 — طبيعي', '10 — ضعيف', '20 — غير قادر'] },
-    { key: 'm6', label: 'Mental status', unit: '', type: 'choice', req: true, choices: ['0 — واعي بالمشكلة', '15 — بينسى أو بيبالغ في قدرته'] }
+    { key: 'm1', label: 'History of falling', unit: '', type: 'choice', req: true, choices: ['0 — No', '25 — Yes'] },
+    { key: 'm2', label: 'Secondary diagnosis', unit: '', type: 'choice', req: true, choices: ['0 — No', '15 — Yes'] },
+    { key: 'm3', label: 'Walking aid', unit: '', type: 'choice', req: true, choices: ['0 — none / bed rest', '15 — crutch or walker', '30 — holds on to furniture'] },
+    { key: 'm4', label: 'IV line / heparin lock', unit: '', type: 'choice', req: true, choices: ['0 — No', '20 — Yes'] },
+    { key: 'm5', label: 'Gait', unit: '', type: 'choice', req: true, choices: ['0 — normal', '10 — weak', '20 — unable'] },
+    { key: 'm6', label: 'Mental status', unit: '', type: 'choice', req: true, choices: ['0 — aware of limitation', '15 — forgets or overestimates'] }
   ],
   run: function (v) {
     var t = pick(v, ['m1', 'm2', 'm3', 'm4', 'm5', 'm6']);
@@ -1262,11 +1262,11 @@ N.reg({
   sub: '0–10',
   refs: [R_FLA],
   fields: [
-    { key: 'f', label: 'Face', unit: '', type: 'choice', req: true, choices: ['0 — ملامح عادية', '1 — تكشيرة أحياناً', '2 — تكشيرة مستمرة'] },
-    { key: 'l', label: 'Legs', unit: '', type: 'choice', req: true, choices: ['0 — عادية', '1 — متململ', '2 — بيرفس أو مشدود'] },
-    { key: 'a', label: 'Activity', unit: '', type: 'choice', req: true, choices: ['0 — طبيعي', '1 — متململ', '2 — متصلب'] },
-    { key: 'c', label: 'Cry', unit: '', type: 'choice', req: true, choices: ['0 — مفيش', '1 — أنين', '2 — بكاء مستمر'] },
-    { key: 's', label: 'Consolability', unit: '', type: 'choice', req: true, choices: ['0 — مرتاح', '1 — بيهدى بالكلام', '2 — صعب يهدى'] }
+    { key: 'f', label: 'Face', unit: '', type: 'choice', req: true, choices: ['0 — normal face', '1 — occasional grimace', '2 — constant grimace'] },
+    { key: 'l', label: 'Legs', unit: '', type: 'choice', req: true, choices: ['0 — normal', '1 — restless', '2 — kicking or rigid'] },
+    { key: 'a', label: 'Activity', unit: '', type: 'choice', req: true, choices: ['0 — normal', '1 — restless', '2 — rigid'] },
+    { key: 'c', label: 'Cry', unit: '', type: 'choice', req: true, choices: ['0 — none', '1 — moaning', '2 — constant crying'] },
+    { key: 's', label: 'Consolability', unit: '', type: 'choice', req: true, choices: ['0 — comfortable', '1 — بيهدى بالكلام', '2 — hard to console'] }
   ],
   run: function (v) {
     var t = pick(v, ['f', 'l', 'a', 'c', 's']);
@@ -1286,10 +1286,10 @@ N.reg({
   sub: '0–8',
   refs: [R_CPO],
   fields: [
-    { key: 'f', label: 'Facial expression', unit: '', type: 'choice', req: true, choices: ['0 — مسترخي', '1 — مشدود', '2 — تكشيرة'] },
-    { key: 'b', label: 'Body movements', unit: '', type: 'choice', req: true, choices: ['0 — مفيش حركة أو طبيعية', '1 — حماية/حركة بطيئة', '2 — مشدود/متصلب'] },
-    { key: 'm', label: 'Muscle tension', unit: '', type: 'choice', req: true, choices: ['0 — مسترخي', '1 — توتر بسيط', '2 — توتر شديد'] },
-    { key: 'c', label: 'Ventilator compliance', unit: '', type: 'choice', req: true, choices: ['0 — بيتقبل', '1 — بيكح بس بيتقبل', '2 — بيحارب الفنتليتور'] }
+    { key: 'f', label: 'Facial expression', unit: '', type: 'choice', req: true, choices: ['0 — relaxed', '1 — tense', '2 — grimacing'] },
+    { key: 'b', label: 'Body movements', unit: '', type: 'choice', req: true, choices: ['0 — no movement or normal', '1 — guarding/slow movement', '2 — tense/rigid'] },
+    { key: 'm', label: 'Muscle tension', unit: '', type: 'choice', req: true, choices: ['0 — relaxed', '1 — slight tension', '2 — severe tension'] },
+    { key: 'c', label: 'Ventilator compliance', unit: '', type: 'choice', req: true, choices: ['0 — tolerating', '1 — coughing but tolerating', '2 — fighting the ventilator'] }
   ],
   run: function (v) {
     var t = pick(v, ['f', 'b', 'm', 'c']);
@@ -1308,19 +1308,19 @@ N.reg({
   sub: '4 characteristics',
   refs: [R_CAM],
   fields: [
-    { key: 'f1', label: '1. Acute onset or fluctuating course', unit: '', type: 'choice', req: true, choices: ['لا', 'نعم'] },
-    { key: 'f2', label: '2. Inattention', unit: '', type: 'choice', req: true, choices: ['لا', 'نعم'] },
-    { key: 'f3', label: '3. Altered level of consciousness (RASS ≠ 0)', unit: '', type: 'choice', req: true, choices: ['لا', 'نعم'] },
-    { key: 'f4', label: '4. Disorganised thinking', unit: '', type: 'choice', req: true, choices: ['لا', 'نعم'] }
+    { key: 'f1', label: '1. Acute onset or fluctuating course', unit: '', type: 'choice', req: true, choices: ['No', 'Yes'] },
+    { key: 'f2', label: '2. Inattention', unit: '', type: 'choice', req: true, choices: ['No', 'Yes'] },
+    { key: 'f3', label: '3. Altered level of consciousness (RASS ≠ 0)', unit: '', type: 'choice', req: true, choices: ['No', 'Yes'] },
+    { key: 'f4', label: '4. Disorganised thinking', unit: '', type: 'choice', req: true, choices: ['No', 'Yes'] }
   ],
   run: function (v) {
-    var y = function (k) { return String(v[k]).indexOf('نعم') >= 0 ? 1 : 0; };
+    var y = function (k) { return String(v[k]).indexOf('Yes') >= 0 ? 1 : 0; };
     var f1 = y('f1'), f2 = y('f2'), f3 = y('f3'), f4 = y('f4');
     var pos = f1 && f2 && (f3 || f4);
     return {
       head: 'CAM-ICU: ' + (pos ? 'إيجابي — delirium محتمل' : 'سلبي'),
       steps: [{ t: '١. القاعدة', d: 'إيجابي لو (1 و2) + (3 أو 4). عندك: 1=' + f1 + '، 2=' + f2 + '، 3=' + f3 + '، 4=' + f4 + ' → ' + (pos ? 'إيجابي' : 'سلبي') }],
-      notes: ['لازم تقييم RASS الأول. لو المريض غايب عن الوعي تماماً (RASS −4/−5) مينفعش تعمل CAM-ICU.'],
+      notes: ['Noزم تقييم RASS الأول. لو المريض غايب عن الوعي تماماً (RASS −4/−5) مينفعش تعمل CAM-ICU.'],
       refs: [R_CAM]
     };
   }
@@ -1342,11 +1342,11 @@ N.reg({
     'Topjian AA, Raymond TT, Atkins D, et al. Part 4: Pediatric Basic and Advanced Life Support: 2020 AHA Guidelines. Circulation. 2021;143(2):e3–e42 — الأطفال: 2 J/kg أول صدمة، 4 J/kg بعدها، وأقصى 10 J/kg أو جرعة البالغ.'
   ],
   fields: [
-    { key: 'mode', label: 'Patient', unit: '', type: 'choice', req: true, choices: ['طفل (paediatric)', 'بالغ (adult)'] },
+    { key: 'mode', label: 'Patient', unit: '', type: 'choice', req: true, choices: ['Paediatric', 'Adult'] },
     { key: 'wt', label: 'Weight', unit: 'kg', type: 'num', min: 0.4, max: 250, req: true }
   ],
   run: function (v) {
-    var p = String(v.mode).indexOf('طفل') >= 0, w = +v.wt;
+    var p = String(v.mode).indexOf('Paediatric') >= 0, w = +v.wt;
     if (p) {
       return {
         head: 'الأولى = ' + num(w * 2, 0) + ' J، التانية = ' + num(w * 4, 0) + ' J',
@@ -1385,7 +1385,7 @@ N.reg({
         { t: '١. المدى', d: '10 mL/kg = ' + num(w * 10, 0) + ' mL، 15 mL/kg = ' + num(w * 15, 0) + ' mL' },
         { t: '٢. القرار', d: 'الحجم الفعلي بيعتمد على الهيموجلوبين والحالة السريرية وبروتوكول نقل الدم — الرقم ده مدى عام من الجايدلاين.' }
       ],
-      notes: ['في نقل الدم لازم تحقق الهوية والزمرة ومراقبة العلامات الحيوية — البوت مش بيدير النقل.'],
+      notes: ['في نقل الدم Noزم تحقق الهوية والزمرة ومراقبة العلامات الحيوية — البوت مش بيدير النقل.'],
       refs: ['New HV, et al. Br J Haematol. 2016;175:784–828.']
     };
   }
@@ -1428,7 +1428,7 @@ N.reg({
   refs: ['Gross JB. Estimating allowable blood loss: corrected for dilution. Anesthesiology. 1983;58(3):277–280.'],
   fields: [
     { key: 'wt', label: 'Weight', unit: 'kg', type: 'num', min: 1, max: 300, req: true },
-    { key: 'grp', label: 'Blood volume by patient type', unit: 'mL/kg', type: 'choice', req: true, choices: ['بالغ ذكر (75)', 'بالغة أنثى (65)', 'طفل (70)', 'حديث ولادة (85)'] },
+    { key: 'grp', label: 'Blood volume by patient type', unit: 'mL/kg', type: 'choice', req: true, choices: ['Adult male (75)', 'Adult female (65)', 'Child (70)', 'Newborn (85)'] },
     { key: 'h0', label: 'Current haematocrit', unit: '%', type: 'num', min: 10, max: 60, req: true },
     { key: 'h1', label: 'Lowest acceptable haematocrit', unit: '%', type: 'num', min: 10, max: 60, req: true }
   ],
@@ -1535,7 +1535,7 @@ N.reg({
         { t: '٢. المذاب', d: '0.003 × ' + num(+v.pao2, 0) + ' = ' + num(dis, 3) },
         { t: '٣. المجموع', d: num(bound, 2) + ' + ' + num(dis, 3) + ' = ' + num(bound + dis, 2) + ' mL O2/dL' }
       ],
-      notes: ['الجزء المذاب صغير جداً — الأكسجين اللي بيتنقل أساساً على الهيموجلوبين، عشان كده الهيموجلوبين هو اللي بيحرك الرقم.'],
+      notes: ['الجزء المذاب صغير جداً — الOxygen اللي بيتنقل أساساً على الهيموجلوبين، عشان كده الهيموجلوبين هو اللي بيحرك الرقم.'],
       refs: ['West JB. Respiratory Physiology, 10th ed.']
     };
   }
@@ -1608,7 +1608,7 @@ N.reg({
       head: 'السرعة = ' + num(rate, 1) + ' mL/hr',
       steps: [
         { t: '١. الحساب', d: 'mL/hr = (mcg/kg/min × kg × 60) ÷ تركيز mcg/mL = (' + num(+v.dose, 3) + ' × ' + num(+v.wt) + ' × 60) ÷ ' + num(+v.conc, 2) + ' = ' + num(rate, 2) + ' mL/hr' },
-        { t: '٢. التركيز لازم يكون', d: 'مثال: 4 mg في 250 mL = 16 mcg/mL. لو التركيز مختلف لازم تكتبه هو.' }
+        { t: '٢. التركيز Noزم يكون', d: 'مثال: 4 mg في 250 mL = 16 mcg/mL. لو التركيز مختلف Noزم تكتبه هو.' }
       ],
       notes: ['النورأدرينالين بيتحط في خط مركزي حسب البروتوكول، ومحتاج مراقبة ضغط مستمرة.', 'البوت مابيحسبش الجرعة نفسها — بيحوّل اللي مكتوب لسرعة على المضخة.'],
       refs: ['Evans L, et al. Crit Care Med. 2021;49:e1063–e1143.', 'Gatford & Phillips, Nursing Calculations, 9th ed.']
@@ -1817,7 +1817,7 @@ N.reg({
         { t: '١. الحجم', d: '2 mL/kg × ' + num(+v.wt) + ' kg = ' + num(ml, 1) + ' mL من D10%' },
         { t: '٢. الجلوكوز المعطى', d: '0.2 g/kg × ' + num(+v.wt) + ' kg = ' + num(g, 2) + ' g جلوكوز' }
       ],
-      notes: ['D10% بس. لو عندك D25 أو D50 لازم تتخفف — التركيز العالي بيسبب تهيج وريد ونقص صوديوم.', 'بعد الـbolus لازم تسريب مستمر (GIR) وإعادة قياس السكر بعد 20–30 دقيقة حسب البروتوكول.'],
+      notes: ['D10% بس. لو عندك D25 أو D50 Noزم تتخفف — التركيز العالي بيسبب تهيج وريد ونقص صوديوم.', 'بعد الـbolus Noزم تسريب مستمر (GIR) وإعادة قياس السكر بعد 20–30 دقيقة حسب البروتوكول.'],
       refs: [R_PES]
     };
   }
@@ -1837,9 +1837,9 @@ N.reg({
     var dex = ((+v.gir) * 6 * (+v.wt)) / (+v.rate);
     var dex2 = Math.round(dex * 2) / 2;
     return {
-      head: 'لازم محلول D' + num(dex, 1) + '% (تقريباً D' + num(dex2, 1) + '%)',
+      head: 'Noزم محلول D' + num(dex, 1) + '% (تقريباً D' + num(dex2, 1) + '%)',
       steps: [{ t: '١. الحساب', d: 'D% = (GIR × 6 × وزن) ÷ معدل السائل = (' + num(+v.gir, 1) + ' × 6 × ' + num(+v.wt) + ') ÷ ' + num(+v.rate, 1) + ' = ' + num(dex, 2) + '%' }],
-      notes: ['لو الناتج أعلى من 12.5% لازم خط مركزي — التركيزات العالية من الخط الطرفي بتسبب phlebitis.', 'التركيزات المتاحة عملياً 5% و10% و12.5%؛ التخفيف يحسب بمعادلة C1V1 = C2V2.'],
+      notes: ['لو الناتج أعلى من 12.5% Noزم خط مركزي — التركيزات العالية من الخط الطرفي بتسبب phlebitis.', 'التركيزات المتاحة عملياً 5% و10% و12.5%؛ التخفيف يحسب بمعادلة C1V1 = C2V2.'],
       refs: [R_GOM, R_PES]
     };
   }
@@ -1863,7 +1863,7 @@ N.reg({
         { t: '٢. الحجم وريدياً/داخل العظم', d: 'التركيز 0.1 mg/mL (1:10,000): ' + num(mgLo, 3) + ' ÷ 0.1 = ' + num(mlLo, 2) + ' mL، و' + num(mgHi, 3) + ' ÷ 0.1 = ' + num(mlHi, 2) + ' mL' },
         { t: '٣. عن طريق الأنبوبة (ETT)', d: '0.05–0.1 mg/kg = ' + num(0.05 * w, 3) + '–' + num(0.1 * w, 3) + ' mg = ' + num(etLo, 2) + '–' + num(etHi, 2) + ' mL من 1:10,000' }
       ],
-      notes: ['الجرعة من NRP الإصدار الثامن (2021): 0.01–0.03 mg/kg IV/داخل العظم و0.05–0.1 mg/kg عن طريق الأنبوبة — والأرقام دي ما اتغيرتش في الإصدار التاسع (أكتوبر 2025) ولا في تأكيد 2025 AHA/AAP، لكن جدول الإصدار التاسع نفسه مش مقروء هنا.', 'NRP: الأدرينالين بعد ضغطات صدرية كافية مع تهوية فعالة. الوريد/داخل العظم أفضل من الأنبوبة.', 'الأنبوبة بتتعمل مرة واحدة كحد أقصى حسب NRP، والتركيز لازم يكون 1:10,000 مش 1:1,000.'],
+      notes: ['الجرعة من NRP الإصدار الثامن (2021): 0.01–0.03 mg/kg IV/داخل العظم و0.05–0.1 mg/kg عن طريق الأنبوبة — والأرقام دي ما اتغيرتش في الإصدار التاسع (أكتوبر 2025) ولا في تأكيد 2025 AHA/AAP، لكن جدول الإصدار التاسع نفسه مش مقروء هنا.', 'NRP: الأدرينالين بعد ضغطات صدرية كافية مع تهوية فعالة. الوريد/داخل العظم أفضل من الأنبوبة.', 'الأنبوبة بتتعمل مرة واحدة كحد أقصى حسب NRP، والتركيز Noزم يكون 1:10,000 مش 1:1,000.'],
       refs: [R_NRP]
     };
   }
@@ -1986,7 +1986,7 @@ function make(id, title, sub, drugLabel, central) {
       if (rate === null) {
         return { head: 'محتاج الجرعة أو السرعة', steps: [{ t: 'ملاحظة', d: 'اكتب الجرعة (mcg/kg/min) أو السرعة (mL/hr) — واحدة تكفي والتانية بتتحسب.' }], refs: [R_BNF] };
       }
-      var notes = ['التركيز لازم يكون اللي في الشيشة فعلاً (الجرعة ÷ الحجم الكلي). البوت مابيفترضش تركيز.'];
+      var notes = ['التركيز Noزم يكون اللي في الشيشة فعلاً (الجرعة ÷ الحجم الكلي). البوت مابيفترضش تركيز.'];
       var warn = null;
       if (drugLabel === 'Milrinone' && dose !== null && (dose < 0.25 || dose > 1.0)) {
         warn = 'الجرعة ' + num(dose, 2) + ' mcg/kg/min بره المدى المنشور للميلرينون في حديثي الولادة (0.25–1 mcg/kg/min). راجع المصدر والبروتوكول قبل التسريب.';
@@ -2013,8 +2013,8 @@ var num = N.num;
 var R_GENT = 'Queensland Clinical Guidelines. Neonatal medicine: Gentamicin (NMedQ25.038-V4-R30). Clinical Excellence Queensland — 5 mg/kg، والفاصل حسب العمر الحملي الحالي؛ مبني على NeoFax/Paediatrics (Merative Micromedex, 2025).';
 var R_MERO = 'Queensland Clinical Guidelines. Neonatal medicine: Meropenem (NeoMedQ). Clinical Excellence Queensland — 20 mg/kg عدوى عادية و40 mg/kg شديدة، والفاصل حسب يوم الحياة؛ مبني على NeoFax/Paediatrics.';
 var R_FURO = 'Queensland Clinical Guidelines. Neonatal medicine: Frusemide (NeoMedQ). Clinical Excellence Queensland — 1–2 mg/kg، والفاصل حسب العمر الحملي الحالي؛ مبني على NeoFax/Paediatrics.';
-var R_CAF = 'European Medicines Agency. Peyona (caffeine citrate) 20 mg/mL, Summary of Product Characteristics, EMEA/H/C/001014 (updated 2024) — تحميل 20 mg/kg وصيانة 5 mg/kg/day.';
-var R_BNFC = 'BNF for Children (current edition), BMJ Group / RPS / RCPCH — للحساب Concentration to volume.';
+var R_CAF = 'European Medicines Agency. Peyona (caffeine citrate) 20 mg/mL, Summary of Product Characteristics, EMEA/H/C/001014 (updated 2024) — Load 20 mg/kg وMaintenance 5 mg/kg/day.';
+var R_BNFC = 'BNF for Children (current edition), BMJ Group / RPS / RCPCH — to convert concentration to volume.';
 
 var NOTE = 'الجرعة والفاصل من الجدول المنشور المكتوب فوق. البوت مابيعدّلش الجرعة، ومابيوصفش — لو الحالة مختلفة (فشل كلوي، ECMO، وزن غير متوقع) الجدول مش كافي، ارجع للطبيب والصيدلي.';
 
@@ -2025,7 +2025,7 @@ N.reg({
   refs: [R_GENT, R_BNFC],
   fields: [
     { key: 'wt', label: 'Weight', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
-    { key: 'ga', label: 'Postmenstrual age (PMA)', unit: '', type: 'choice', req: true, choices: ['29+6 أسبوع أو أقل', '30+0 – 34+6 أسبوع', '35+0 أسبوع أو أكثر'] }
+    { key: 'ga', label: 'Postmenstrual age (PMA)', unit: '', type: 'choice', req: true, choices: ['29+6 weeks or less', '30+0 – 34+6 weeks', '35+0 weeks or more'] }
   ],
   run: function (v) {
     var w = +v.wt, mg = 5 * w, ml = mg / 10;
@@ -2051,8 +2051,8 @@ N.reg({
   refs: [R_MERO, R_BNFC],
   fields: [
     { key: 'wt', label: 'Weight', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
-    { key: 'sev', label: 'Infection severity', unit: '', type: 'choice', req: true, choices: ['عدوى عادية — 20 mg/kg', 'عدوى شديدة — 40 mg/kg'] },
-    { key: 'dol', label: 'Day of life', unit: '', type: 'choice', req: true, choices: ['0 – 6 أيام', '7 أيام أو أكثر'] }
+    { key: 'sev', label: 'Infection severity', unit: '', type: 'choice', req: true, choices: ['Standard infection — 20 mg/kg', 'Severe infection — 40 mg/kg'] },
+    { key: 'dol', label: 'Day of life', unit: '', type: 'choice', req: true, choices: ['0 – 6 days', '7 days or more'] }
   ],
   run: function (v) {
     var w = +v.wt, per = String(v.sev).indexOf('40') >= 0 ? 40 : 20;
@@ -2078,22 +2078,22 @@ N.reg({
   refs: [R_CAF, R_BNFC],
   fields: [
     { key: 'wt', label: 'Weight', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
-    { key: 'phase', label: 'Phase', unit: '', type: 'choice', req: true, choices: ['جرعة تحميل 20 mg/kg', 'صيانة 5 mg/kg/day', 'تحميل تاني 10–20 mg/kg', 'صيانة أعلى 10 mg/kg/day'] }
+    { key: 'phase', label: 'Phase', unit: '', type: 'choice', req: true, choices: ['Loading dose 20 mg/kg', 'Maintenance 5 mg/kg/day', 'Second load 10–20 mg/kg', 'Higher maintenance 10 mg/kg/day'] }
   ],
   run: function (v) {
     var w = +v.wt, p = String(v.phase), steps = [], head;
-    if (p.indexOf('تحميل 20') >= 0) {
+    if (p.indexOf('Loading dose 20') >= 0) {
       var mg = 20 * w;
       head = 'تحميل: ' + num(mg, 1) + ' mg = ' + num(mg / 20, 2) + ' mL، على 30 دقيقة';
       steps.push({ t: '١. الحساب', d: '20 mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg من caffeine citrate (20 mg/mL) = ' + num(mg / 20, 2) + ' mL' });
       steps.push({ t: '٢. الإعطاء', d: 'تسريب وريدي على 30 دقيقة، مرة واحدة' });
       steps.push({ t: '٣. بعدها', d: 'الصيانة تبدأ بعد 24 ساعة من التحميل' });
-    } else if (p.indexOf('صيانة 5') >= 0) {
+    } else if (p.indexOf('Maintenance 5') >= 0) {
       var m5 = 5 * w;
       head = 'صيانة: ' + num(m5, 1) + ' mg = ' + num(m5 / 20, 3) + ' mL كل 24 ساعة';
       steps.push({ t: '١. الحساب', d: '5 mg/kg/day × ' + num(w) + ' kg = ' + num(m5, 1) + ' mg/day = ' + num(m5 / 20, 3) + ' mL (20 mg/mL)' });
       steps.push({ t: '٢. الإعطاء', d: 'كل 24 ساعة، وريدي على 10 دقايق أو فموي/أنبوب' });
-    } else if (p.indexOf('تحميل تاني') >= 0) {
+    } else if (p.indexOf('Second load') >= 0) {
       head = 'تحميل تاني: ' + num(10 * w, 1) + '–' + num(20 * w, 1) + ' mg (' + num(10 * w / 20, 2) + '–' + num(20 * w / 20, 2) + ' mL)';
       steps.push({ t: '١. الحساب', d: '10–20 mg/kg × ' + num(w) + ' kg = ' + num(10 * w, 1) + '–' + num(20 * w, 1) + ' mg، يعني ' + num(10 * w / 20, 2) + '–' + num(20 * w / 20, 2) + ' mL' });
       steps.push({ t: '٢. الشرط', d: 'بعد 24 ساعة من التحميل الأول ولو الاستجابة ضعيفة، والحد الأقصى 20 mg/kg' });
@@ -2118,12 +2118,12 @@ N.reg({
   fields: [
     { key: 'wt', label: 'Weight', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
     { key: 'dose', label: 'Dose', unit: 'mg/kg/dose', type: 'num', min: 1, max: 2, req: true },
-    { key: 'route', label: 'Route', unit: '', type: 'choice', req: true, choices: ['وريدي (IV)', 'فموي / أنبوب (PO)'] },
-    { key: 'ga', label: 'Postmenstrual age (PMA)', unit: '', type: 'choice', req: true, choices: ['32+6 أسبوع أو أقل', '33+0 – term', 'Term وأكبر من 30 يوم'] }
+    { key: 'route', label: 'Route', unit: '', type: 'choice', req: true, choices: ['Intravenous (IV)', 'Oral / tube (PO)'] },
+    { key: 'ga', label: 'Postmenstrual age (PMA)', unit: '', type: 'choice', req: true, choices: ['32+6 weeks or less', '33+0 – term', 'Term and older than 30 days'] }
   ],
   run: function (v) {
     var w = +v.wt, mg = (+v.dose) * w;
-    var iv = String(v.route).indexOf('وريدي') >= 0;
+    var iv = String(v.route).indexOf('Intravenous') >= 0;
     var vol = iv ? mg / 1 : mg / 10;
     var gap = String(v.ga).indexOf('32+6') >= 0 ? 'كل 24 ساعة'
       : String(v.ga).indexOf('33+0') >= 0 ? 'كل 24 ساعة (ويتمدد لـ12 ساعة لو محتاج)'
@@ -2135,7 +2135,7 @@ N.reg({
     ];
     if (iv) {
       var maxMgMin = 0.5 * w;
-      steps.push({ t: '٤. أقصى سرعة', d: 'الحد الأقصى 0.5 mg/kg/min = ' + num(maxMgMin, 2) + ' mg/min → الجرعة دي لازم تاخد ' + num(mg / maxMgMin, 1) + ' دقيقة على الأقل (والجدول يقول 2–5 دقايق)' });
+      steps.push({ t: '٤. أقصى سرعة', d: 'الحد الأقصى 0.5 mg/kg/min = ' + num(maxMgMin, 2) + ' mg/min → الجرعة دي Noزم تاخد ' + num(mg / maxMgMin, 1) + ' دقيقة على الأقل (والجدول يقول 2–5 دقايق)' });
     }
     return {
       head: num(mg, 2) + ' mg = ' + num(vol, 2) + ' mL — ' + gap,
@@ -2153,10 +2153,10 @@ __mods["neo_drugs2"] = function(module, exports, require) {
 var N = require('./core.js');
 var num = N.num;
 
-var R_LEV = 'Queensland Clinical Guidelines. Neonatal medicine: Levetiracetam (NeoMedQ). Clinical Excellence Queensland — تحميل 20 mg/kg، صيانة 10 mg/kg كل 12 ساعة، وأقصى 40–60 mg/kg/day.';
+var R_LEV = 'Queensland Clinical Guidelines. Neonatal medicine: Levetiracetam (NeoMedQ). Clinical Excellence Queensland — load 20 mg/kg, maintenance 10 mg/kg every 12 hours, maximum 40–60 mg/kg/day.';
 var R_TXA = 'Australasian Neonatal Medicines Formulary (ANMF). Tranexamic acid, neonatal monograph v1.0 (2024), Royal Hospital for Women, NSW Health — 10–15 mg/kg/dose، وتسريب 1–5 mg/kg/hour للنزيف الجراحي.';
 var R_ETA = 'Health Products Regulatory Authority (Ireland). Dicynene (etamsylate) 250 mg/2 mL solution for injection, Summary of Product Characteristics — 12.5 mg/kg كل 6 ساعات لأول 4 أيام في حديثي الولادة أقل من 1.5 kg.';
-var R_BNFC = 'BNF for Children (current edition), BMJ Group / RPS / RCPCH — الحساب Concentration to volume.';
+var R_BNFC = 'BNF for Children (current edition), BMJ Group / RPS / RCPCH — to convert concentration to volume.';
 
 var NOTE = 'الجرعة والفاصل من الجدول المنشور المكتوب فوق. البوت مابيعدّلش ومابيوصفش.';
 
@@ -2167,12 +2167,12 @@ N.reg({
   refs: [R_LEV, R_BNFC],
   fields: [
     { key: 'wt', label: 'Weight', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
-    { key: 'phase', label: 'Phase', unit: '', type: 'choice', req: true, choices: ['تحميل 20 mg/kg', 'صيانة 10 mg/kg كل 12 ساعة', 'حالة صرعية 40 mg/kg'] },
-    { key: 'route', label: 'Route', unit: '', type: 'choice', req: true, choices: ['وريدي (IV)', 'فموي / أنبوب'] }
+    { key: 'phase', label: 'Phase', unit: '', type: 'choice', req: true, choices: ['Load 20 mg/kg', 'Maintenance 10 mg/kg every 12 hours', 'Status epilepticus 40 mg/kg'] },
+    { key: 'route', label: 'Route', unit: '', type: 'choice', req: true, choices: ['Intravenous (IV)', 'Oral / tube'] }
   ],
   run: function (v) {
-    var w = +v.wt, iv = String(v.route).indexOf('وريدي') >= 0, p = String(v.phase);
-    if (p.indexOf('تحميل') >= 0) {
+    var w = +v.wt, iv = String(v.route).indexOf('Intravenous') >= 0, p = String(v.phase);
+    if (p.indexOf('Load') >= 0) {
       var mg = 20 * w;
       return {
         head: 'تحميل: ' + num(mg, 1) + ' mg' + (iv ? ' (' + num(mg / 15, 2) + ' mL من 15 mg/mL) على 15 دقيقة' : ''),
@@ -2185,7 +2185,7 @@ N.reg({
         refs: [R_LEV]
       };
     }
-    if (p.indexOf('حالة صرعية') >= 0) {
+    if (p.indexOf('Status epilepticus') >= 0) {
       var m40 = 40 * w;
       return {
         head: 'حالة صرعية: ' + num(m40, 1) + ' mg وريدياً على 5 دقايق (50 mg/mL)',
@@ -2284,10 +2284,10 @@ N.reg({
   refs: [R_CA],
   fields: [
     { key: 'wt', label: 'Weight', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
-    { key: 'mode', label: 'Use', unit: '', type: 'choice', req: true, choices: ['حالة حادة (hypocalcaemia / hyperkalaemia)', 'صيانة يومية'] }
+    { key: 'mode', label: 'Use', unit: '', type: 'choice', req: true, choices: ['Acute (hypocalcaemia / hyperkalaemia)', 'Daily maintenance'] }
   ],
   run: function (v) {
-    var w = +v.wt, acute = String(v.mode).indexOf('حالة حادة') >= 0;
+    var w = +v.wt, acute = String(v.mode).indexOf('Acute') >= 0;
     if (acute) {
       var mmol = 0.11 * w, ml = 0.5 * w;
       return {
@@ -2324,7 +2324,7 @@ N.reg({
   refs: [R_AD],
   fields: [
     { key: 'wt', label: 'Weight', unit: 'kg', type: 'num', min: 0.3, max: 40, req: true },
-    { key: 'n', label: 'Dose number', unit: '', type: 'choice', req: true, choices: ['الأولى — 0.1 mg/kg', 'التانية — 0.15 mg/kg', 'التالتة — 0.2 mg/kg', 'الرابعة — 0.25 mg/kg', 'الخامسة — 0.3 mg/kg (الحد الأقصى)'] }
+    { key: 'n', label: 'Dose number', unit: '', type: 'choice', req: true, choices: ['First — 0.1 mg/kg', 'Second — 0.15 mg/kg', 'Third — 0.2 mg/kg', 'Fourth — 0.25 mg/kg', 'Fifth — 0.3 mg/kg (maximum)'] }
   ],
   run: function (v) {
     var w = +v.wt, s = String(v.n);
@@ -2509,7 +2509,7 @@ N.reg({
         { t: '١. الجلوكوز المطلوب', d: '0.2 g/kg × ' + num(w) + ' kg = ' + num(0.2 * w, 2) + ' g' },
         { t: '٢. لو عندك D25%', d: num(0.2 * w, 2) + ' g ÷ 0.25 g/mL = ' + num(ml, 2) + ' mL' },
         { t: '٣. لو عندك D10%', d: num(0.2 * w, 2) + ' g ÷ 0.1 g/mL = ' + num(ml10, 1) + ' mL — وده المفضّل' },
-        { t: '٤. التحذير', d: 'D25% تركيز عالي: ممنوع في وريد طرفي، وممنوع الدفع السريع — لازم تخفيف لـD10 إلا لو البروتوكول بيسمح بغير كده' }
+        { t: '٤. التحذير', d: 'D25% تركيز عالي: ممنوع في وريد طرفي، وممنوع الدفع السريع — Noزم تخفيف لـD10 إلا لو البروتوكول بيسمح بغير كده' }
       ],
       notes: ['المرجع بيوصي بـ2 mL/kg من D10 كجرعة أولى. استخدام D25 مباشرة مش هو التوصية الأصلية — الحاسبة دي بس للحساب لو D10 مش متاح.', 'التركيزات فوق 12.5% في وريد طرفي بتسبب phlebitis ونخر.'],
       refs: [R_PES]
