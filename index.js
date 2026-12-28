@@ -1956,8 +1956,8 @@ var N = require('./core.js');
 var num = N.num;
 
 var R_SEP = 'Evans L, Rhodes A, Alhazzani W, et al. Surviving Sepsis Campaign: International Guidelines for Management of Sepsis and Septic Shock 2021. Crit Care Med. 2021;49(11):e1063–e1143.';
-var R_GOM = 'Gomella TL, et al. Neonatology: Management, Procedures, On-Call Problems, Diseases, and Drugs, 8th ed. McGraw-Hill — الدوبامين والدوبوتامين في حديثي الولادة.';
-var R_BNF = 'BNF for Children (current edition), BMJ Group / RPS / RCPCH — حساب infusion rate from dose and concentration.';
+var R_GOM = 'Gomella TL, et al. Neonatology: Management, Procedures, On-Call Problems, Diseases, and Drugs, 8th ed. McGraw-Hill — dopamine and dobutamine in neonates.';
+var R_BNF = 'BNF for Children (current edition), BMJ Group / RPS / RCPCH — calculating infusion rate from dose and concentration.';
 
 function make(id, title, sub, drugLabel, central) {
   N.reg({
@@ -1976,32 +1976,32 @@ function make(id, title, sub, drugLabel, central) {
       if (v.dose !== undefined && v.dose !== '') {
         dose = +v.dose;
         rate = dose * w * 60 / conc;
-        steps.push({ t: '١. من الجرعة للسرعة', d: 'mL/hr = (mcg/kg/min × kg × 60) ÷ تركيز = (' + num(dose, 3) + ' × ' + num(w) + ' × 60) ÷ ' + num(conc, 2) + ' = ' + num(rate, 2) + ' mL/hr' });
+        steps.push({ t: '1. Dose to rate', d: 'mL/hr = (mcg/kg/min × kg × 60) ÷ concentration = (' + num(dose, 3) + ' × ' + num(w) + ' × 60) ÷ ' + num(conc, 2) + ' = ' + num(rate, 2) + ' mL/hr' });
       }
       if (v.rate !== undefined && v.rate !== '') {
         var r2 = +v.rate, d2 = r2 * conc / (w * 60);
         if (dose === null) { dose = d2; rate = r2; }
-        steps.push({ t: (steps.length ? '٢' : '١') + '. من السرعة للجرعة', d: 'mcg/kg/min = (mL/hr × تركيز) ÷ (kg × 60) = (' + num(r2, 2) + ' × ' + num(conc, 2) + ') ÷ (' + num(w) + ' × 60) = ' + num(d2, 3) });
+        steps.push({ t: (steps.length ? '2' : '1') + '. Rate to dose', d: 'mcg/kg/min = (mL/hr × concentration) ÷ (kg × 60) = (' + num(r2, 2) + ' × ' + num(conc, 2) + ') ÷ (' + num(w) + ' × 60) = ' + num(d2, 3) });
       }
       if (rate === null) {
-        return { head: 'محتاج الجرعة أو السرعة', steps: [{ t: 'ملاحظة', d: 'اكتب الجرعة (mcg/kg/min) أو السرعة (mL/hr) — واحدة تكفي والتانية بتتحسب.' }], refs: [R_BNF] };
+        return { head: 'Need either the dose or the rate', steps: [{ t: 'Note', d: 'Enter the dose (mcg/kg/min) or the rate (mL/hr); one is enough, the other is calculated.' }], refs: [R_BNF] };
       }
-      var notes = ['التركيز Noزم يكون اللي في الشيشة فعلاً (الجرعة ÷ الحجم الكلي). البوت مابيفترضش تركيز.'];
+      var notes = ['The concentration must be what is actually in the bag (drug ÷ total volume). The bot does not assume a concentration.'];
       var warn = null;
       if (drugLabel === 'Milrinone' && dose !== null && (dose < 0.25 || dose > 1.0)) {
-        warn = 'الجرعة ' + num(dose, 2) + ' mcg/kg/min بره المدى المنشور للميلرينون في حديثي الولادة (0.25–1 mcg/kg/min). راجع المصدر والبروتوكول قبل التسريب.';
+        warn = 'Dose ' + num(dose, 2) + ' mcg/kg/min is outside the published neonatal milrinone range (0.25–1 mcg/kg/min). Check the source and your protocol before infusing.';
       }
-      if (central) notes.push('في حديثي الولادة بيفضل خط مركزي — التسريب الطرفي بيسبب necrosis لو حصل extravasation.');
+      if (central) notes.push('In neonates a central line is preferred; a peripheral infusion causes necrosis if extravasation occurs.');
       return { head: drugLabel + ': ' + num(dose, 3) + ' mcg/kg/min = ' + num(rate, 2) + ' mL/hr', warn: warn, steps: steps, notes: notes, refs: [R_SEP, R_GOM] };
     }
   });
 }
 
-make('norad', 'Noradrenaline (Levophed)', 'نورأدرينالين — mcg/kg/min ↔ mL/hr', 'Noradrenaline', true);
-make('adren', 'Adrenaline (Epinephrine)', 'أدرينالين — mcg/kg/min ↔ mL/hr', 'Adrenaline', true);
-make('dopamine', 'Dopamine', 'دوبامين — mcg/kg/min ↔ mL/hr', 'Dopamine', true);
-make('dobutamine', 'Dobutamine (Dobutrex / ديبوتريكس)', 'دوبوتامين — mcg/kg/min ↔ mL/hr', 'Dobutamine', true);
-make('milrinone', 'Milrinone', 'ميلرينون — mcg/kg/min ↔ mL/hr', 'Milrinone', true);
+make('norad', 'Noradrenaline (Levophed)', 'noradrenaline — mcg/kg/min ↔ mL/hr', 'Noradrenaline', true);
+make('adren', 'Adrenaline (Epinephrine)', 'adrenaline — mcg/kg/min ↔ mL/hr', 'Adrenaline', true);
+make('dopamine', 'Dopamine', 'dopamine — mcg/kg/min ↔ mL/hr', 'Dopamine', true);
+make('dobutamine', 'Dobutamine (Dobutrex)', 'dobutamine — mcg/kg/min ↔ mL/hr', 'Dobutamine', true);
+make('milrinone', 'Milrinone', 'milrinone — mcg/kg/min ↔ mL/hr', 'Milrinone', true);
 
 };
 __mods["neo_drugs"] = function(module, exports, require) {
@@ -2426,7 +2426,7 @@ __mods["neo_vanc"] = function(module, exports, require) {
 'use strict';
 var N = require('./core.js');
 var num = N.num;
-var R = "The Royal Children's Hospital Melbourne. Clinical Practice Guidelines: Vancomycin — Infants 0–90 days, continuous infusion: تحميل 15 mg/kg على ساعة، وبعدها 50 mg/kg/day (CGA ≥40 أسبوع وcreatinine <40)، 40 (CGA <40 وcreatinine <40)، 30 (creatinine 40–60)، 20 (creatinine >60).";
+var R = "The Royal Children's Hospital Melbourne. Clinical Practice Guidelines: Vancomycin — Infants 0–90 days, continuous infusion: loading dose 15 mg/kg over one hour, then 50 mg/kg/day (CGA ≥40 weeks and creatinine <40), 40 (CGA <40 and creatinine <40), 30 (creatinine 40–60), 20 (creatinine >60).";
 
 N.reg({
   id: 'neo_vanc', group: 'neo',
@@ -2435,27 +2435,27 @@ N.reg({
   refs: [R],
   fields: [
     { key: 'wt', label: 'Weight', unit: 'kg', type: 'num', min: 0.3, max: 10, req: true },
-    { key: 'cga', label: 'Corrected gestational age (CGA)', unit: 'أسبوع', type: 'num', min: 22, max: 60, req: true },
+    { key: 'cga', label: 'Corrected gestational age (CGA)', unit: 'weeks', type: 'num', min: 22, max: 60, req: true },
     { key: 'cr', label: 'Serum creatinine', unit: 'micromol/L', type: 'num', min: 10, max: 400, req: true }
   ],
   run: function (v) {
     var w = +v.wt, cga = +v.cga, cr = +v.cr;
     var band, perKg;
-    if (cr < 40 && cga >= 40) { perKg = 50; band = 'creatinine <40 و CGA ≥40 أسبوع'; }
-    else if (cr < 40) { perKg = 40; band = 'creatinine <40 و CGA <40 أسبوع'; }
+    if (cr < 40 && cga >= 40) { perKg = 50; band = 'creatinine <40 and CGA ≥40 weeks'; }
+    else if (cr < 40) { perKg = 40; band = 'creatinine <40 and CGA <40 weeks'; }
     else if (cr <= 60) { perKg = 30; band = 'creatinine 40–60'; }
     else { perKg = 20; band = 'creatinine >60'; }
     var load = 15 * w, perDay = perKg * w, perHr = perDay / 24;
     return {
-      head: 'تحميل ' + num(load, 1) + ' mg، وبعدها ' + num(perDay, 1) + ' mg/day = ' + num(perHr, 2) + ' mg/hr',
+      head: 'Load ' + num(load, 1) + ' mg, then ' + num(perDay, 1) + ' mg/day = ' + num(perHr, 2) + ' mg/hr',
       steps: [
-        { t: '١. التحميل', d: '15 mg/kg × ' + num(w) + ' kg = ' + num(load, 1) + ' mg وريدياً على ساعة كاملة' },
-        { t: '٢. اختيار الشريحة', d: 'CGA ' + num(cga, 0) + ' أسبوع و creatinine ' + num(cr, 0) + ' → ' + band + ' = ' + perKg + ' mg/kg/day' },
-        { t: '٣. جرعة اليوم', d: perKg + ' mg/kg/day × ' + num(w) + ' kg = ' + num(perDay, 1) + ' mg/day' },
-        { t: '٤. معدل التسريب', d: num(perDay, 1) + ' ÷ 24 = ' + num(perHr, 2) + ' mg/hr تسريب مستمر، يبدأ بعد جرعة التحميل' },
-        { t: '٥. المراقبة', d: 'عيّنة تركيز ثابت بعد 24–36 ساعة من بدء التسريب، الهدف 17–25 mg/L، والعينة من وصلة تانية غير وصلة التسريب' }
+        { t: '1. Loading dose', d: '15 mg/kg × ' + num(w) + ' kg = ' + num(load, 1) + ' mg IV over a full hour' },
+        { t: '2. Band selection', d: 'CGA ' + num(cga, 0) + ' weeks and creatinine ' + num(cr, 0) + ' → ' + band + ' = ' + perKg + ' mg/kg/day' },
+        { t: '3. Daily dose', d: perKg + ' mg/kg/day × ' + num(w) + ' kg = ' + num(perDay, 1) + ' mg/day' },
+        { t: '4. Infusion rate', d: num(perDay, 1) + ' ÷ 24 = ' + num(perHr, 2) + ' mg/hr continuous infusion, started after the loading dose' },
+        { t: '5. Monitoring', d: 'Steady-state level 24–36 hours after the infusion starts, target 17–25 mg/L, sampled from a line other than the infusion line' }
       ],
-      notes: ['جرعة التحميل 15 mg/kg دي خاصة بالتسريب المستمر بس. RCH مابيوصيش بجرعة تحميل في الجرعات المتقطعة (intermittent) للأطفال 0–90 يوم — فلو وحدتك بتدي فانكومايسين متقطع، الجرعة دي مش بتنطبق.', 'هدف 17–25 mg/L ده تركيز عشوائي (random) للتسريب المستمر. في الجرعات المتقطعة الهدف مختلف: AUC 400–650.', 'أقصى جرعة يومية 80 mg/kg/day من غير استشارة متخصص. لو الكرياتينين أعلى من المدى الطبيعي أو الطفل على ECMO/غسيل كلى: استشير صيدلي أو متخصص.', 'الجدول للأطفال من 0 لـ90 يوم. لو عندك بروتوكول وحدة بجدول تاني (NeoFax أو BNFc) الأرقام ممكن تختلف — التزم ببروتوكول وحدتك.', 'التسريب على ساعة كاملة مهم — السرعة بتسبب vancomycin infusion reaction.'],
+      notes: ['The 15 mg/kg loading dose belongs to continuous infusion only. RCH does not recommend a loading dose for intermittent dosing in infants 0–90 days, so if your unit gives vancomycin intermittently this dose does not apply.', 'The 17–25 mg/L target is a random (trough-equivalent) level for continuous infusion. For intermittent dosing the target is different: AUC 400–650.', 'Maximum daily dose 80 mg/kg/day without specialist advice. If creatinine is above the normal range, or the infant is on ECMO or dialysis, consult a pharmacist or specialist.', 'The table is for infants 0–90 days. If your unit protocol uses a different table (NeoFax or BNFc) the numbers may differ; follow your unit protocol.', 'Infusing over a full hour matters — a faster rate causes vancomycin infusion reaction.'],
       refs: [R]
     };
   }
