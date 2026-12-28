@@ -2548,6 +2548,10 @@ module.exports = function createBot(o) {
     return list;
   })();
   function isAllowed(id) { return allowed.indexOf(String(id)) >= 0; }
+  /* In a group the update carries the group as the chat and the human as the sender, so a chat
+     is allowed when either its id or the sender's id is on the list. In a private chat both are
+     the same id. */
+  function isAllowedChat(chatId, fromId) { return isAllowed(chatId) || isAllowed(fromId); }
   var ttl = o.ttl || 3600;
 
   function key(chatId) { return 's:' + chatId; }
@@ -2643,7 +2647,7 @@ module.exports = function createBot(o) {
     if (!allowed.length) {
       return send(chatId, 'البوت لسه مش متظبّط. الـchat id بتاعك: <code>' + esc(fromId) + '</code>');
     }
-    if (!isAllowed(fromId)) {
+    if (!isAllowedChat(chatId, fromId)) {
       return send(chatId, 'البوت ده خاص بصاحبه بس.');
     }
     if (t === '/start' || t === '/menu' || t === '/help' || t === 'رجوع') {
@@ -2692,7 +2696,8 @@ module.exports = function createBot(o) {
   async function handleCallback(q) {
     var data = q.data || '';
     var chatId = q.message.chat.id;
-    if (allowed.length && !isAllowed(q.from.id)) return;
+    var qChat = (q.message && q.message.chat && q.message.chat.id) || (q.from && q.from.id);
+    if (allowed.length && !isAllowedChat(qChat, q.from && q.from.id)) return;
     if (data === 'menu') { await store.del(key(chatId)); return send(chatId, MENU_TEXT, menuKeyboard()); }
     if (data === 'src') return send(chatId, sourcesText(), [[{ text: '⬅️ المنيو', callback_data: 'menu' }]]);
     if (data.indexOf('g:') === 0) {
@@ -2834,8 +2839,9 @@ http.createServer(async function (req, res) {
 
   if (url.pathname === '/whoami') {
     var me = await api('getMe', {});
+    var r0 = me.result || {};
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ ok: me.ok, username: me.result && me.result.username, name: me.result && me.result.first_name, calculators: N.CALCS.length, version: N.VERSION }));
+    return res.end(JSON.stringify({ ok: me.ok, username: r0.username, name: r0.first_name, calculators: N.CALCS.length, version: N.VERSION, canJoinGroups: r0.can_join_groups, canReadAllGroupMessages: r0.can_read_all_group_messages, allowed: bot.allowedIds }));
   }
 
   res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
