@@ -480,11 +480,11 @@ __mods["doses"] = function(module, exports, require) {
 var N = require('./core.js');
 var num = N.num;
 
-var R_BNF = 'BNF for Children (current edition), BMJ Group / RPS / RCPCH — الجرعات بالوزن وحساب الحجم من التركيز (حساب على الجرعة المكتوبة، مش توصية بجرعة).';
-var R_GOM = 'Gomella TL, et al. Neonatology: Management, Procedures, On-Call Problems, Diseases, and Drugs, 8th ed. McGraw-Hill — GIR وDextrose dilution.';
+var R_BNF = 'BNF for Children (current edition), BMJ Group / RPS / RCPCH — weight-based doses and volume from concentration (arithmetic on the prescribed dose, not a dosing recommendation).';
+var R_GOM = 'Gomella TL, et al. Neonatology: Management, Procedures, On-Call Problems, Diseases, and Drugs, 8th ed. McGraw-Hill — GIR and dextrose dilution.';
 
-var NOTE_DOSE = 'ده حساب على الجرعة اللي مكتوبة في الوصفة. البوت مش بيوصف جرعة، ولا بيقول إن الجرعة صح.';
-var NOTE_NEO = 'في حديثي الولادة الجرعة بتتأثر بالعمر بعد الولادة (postmenstrual age) ووظائف الكلى والكبد — بروتوكول الحضانة هو المرجع.';
+var NOTE_DOSE = 'This is arithmetic on the dose written on the prescription. The bot does not prescribe a dose and does not say the dose is right.';
+var NOTE_NEO = 'In neonates the dose depends on postmenstrual age and on renal and hepatic function; the nursery protocol is the reference.';
 
 N.reg({
   id: 'dose', group: 'doses',
@@ -500,12 +500,12 @@ N.reg({
   run: function (v) {
     var mg = (+v.perkg) * (+v.wt), ml = mg / (+v.conc);
     var steps = [
-      { t: '١. الجرعة', d: 'Dose = ' + num(+v.perkg, 3) + ' mg/kg × ' + num(+v.wt) + ' kg = ' + num(mg, 2) + ' mg' },
-      { t: '٢. الحجم', d: 'Volume = ' + num(mg, 2) + ' mg ÷ ' + num(+v.conc, 3) + ' mg/mL = ' + num(ml, 3) + ' mL' }
+      { t: '1. Dose', d: 'Dose = ' + num(+v.perkg, 3) + ' mg/kg × ' + num(+v.wt) + ' kg = ' + num(mg, 2) + ' mg' },
+      { t: '2. Volume', d: 'Volume = ' + num(mg, 2) + ' mg ÷ ' + num(+v.conc, 3) + ' mg/mL = ' + num(ml, 3) + ' mL' }
     ];
     var warn = null;
     if (v.max && mg > (+v.max)) {
-      warn = 'الجرعة المحسوبة ' + num(mg, 2) + ' mg أعلى من أقصى جرعة انت كتبتها (' + num(+v.max, 2) + ' mg). راجع البروتوكول قبل الإعطاء.';
+      warn = 'The calculated dose of ' + num(mg, 2) + ' mg is above the maximum you entered (' + num(+v.max, 2) + ' mg). Check the protocol before giving it.';
     }
     return { head: num(mg, 2) + ' mg = ' + num(ml, 3) + ' mL', warn: warn, steps: steps, notes: [NOTE_DOSE, NOTE_NEO], refs: [R_BNF] };
   }
@@ -525,11 +525,11 @@ N.reg({
   run: function (v) {
     var day = (+v.perkgday) * (+v.wt), n = parseFloat(v.n), each = day / n, ml = each / (+v.conc);
     return {
-      head: 'اليومي ' + num(day, 2) + ' mg → ' + num(each, 2) + ' mg × ' + num(n, 0) + ' = ' + num(ml, 3) + ' mL للجرعة',
+      head: 'Daily ' + num(day, 2) + ' mg → ' + num(each, 2) + ' mg × ' + num(n, 0) + ' = ' + num(ml, 3) + ' mL per dose',
       steps: [
-        { t: '١. اليومي', d: 'Total/day = ' + num(+v.perkgday, 3) + ' mg/kg/day × ' + num(+v.wt) + ' kg = ' + num(day, 2) + ' mg/day' },
-        { t: '٢. الجرعة الواحدة', d: num(day, 2) + ' mg ÷ ' + num(n, 0) + ' جرعات = ' + num(each, 2) + ' mg/dose' },
-        { t: '٣. الحجم', d: num(each, 2) + ' mg ÷ ' + num(+v.conc, 3) + ' mg/mL = ' + num(ml, 3) + ' mL' }
+        { t: '1. Daily total', d: 'Total/day = ' + num(+v.perkgday, 3) + ' mg/kg/day × ' + num(+v.wt) + ' kg = ' + num(day, 2) + ' mg/day' },
+        { t: '2. Single dose', d: num(day, 2) + ' mg ÷ ' + num(n, 0) + ' doses = ' + num(each, 2) + ' mg/dose' },
+        { t: '3. Volume', d: num(each, 2) + ' mg ÷ ' + num(+v.conc, 3) + ' mg/mL = ' + num(ml, 3) + ' mL' }
       ],
       notes: [NOTE_DOSE, NOTE_NEO], refs: [R_BNF]
     };
@@ -549,7 +549,7 @@ N.reg({
     var ml = (+v.amt) / (+v.conc);
     return {
       head: num(ml, 3) + ' mL',
-      steps: [{ t: '١. الحساب', d: 'Volume = ' + num(+v.amt, 2) + ' mg ÷ ' + num(+v.conc, 3) + ' mg/mL = ' + num(ml, 3) + ' mL' }],
+      steps: [{ t: '1. Calculation', d: 'Volume = ' + num(+v.amt, 2) + ' mg ÷ ' + num(+v.conc, 3) + ' mg/mL = ' + num(ml, 3) + ' mL' }],
       refs: [R_BNF]
     };
   }
@@ -569,8 +569,8 @@ N.reg({
     var gir = ((+v.dex) * (+v.rate)) / (6 * (+v.wt));
     return {
       head: 'GIR = ' + num(gir, 2) + ' mg/kg/min',
-      steps: [{ t: '١. الحساب', d: 'GIR = (D% × mL/hr) ÷ (6 × وزن) = (' + num(+v.dex, 1) + ' × ' + num(+v.rate, 1) + ') ÷ (6 × ' + num(+v.wt) + ') = ' + num(gir, 2) + ' mg/kg/min' }],
-      notes: ['الهدف المعتاد في حديثي الولادة 4–8 mg/kg/min حسب البروتوكول. الرقم ده حساب فقط؛ القرار من الطبيب.'],
+      steps: [{ t: '1. Calculation', d: 'GIR = (D% × mL/hr) ÷ (6 × weight) = (' + num(+v.dex, 1) + ' × ' + num(+v.rate, 1) + ') ÷ (6 × ' + num(+v.wt) + ') = ' + num(gir, 2) + ' mg/kg/min' }],
+      notes: ['The usual neonatal target is 4–8 mg/kg/min depending on the protocol. This number is arithmetic only; the decision is the doctor\'s.'],
       refs: [R_GOM]
     };
   }
@@ -589,9 +589,9 @@ N.reg({
   run: function (v) {
     var rate = ((+v.gir) * 6 * (+v.wt)) / (+v.dex);
     return {
-      head: 'معدل السائل = ' + num(rate, 1) + ' mL/hr',
-      steps: [{ t: '١. الحساب', d: 'mL/hr = (GIR × 6 × وزن) ÷ D% = (' + num(+v.gir, 2) + ' × 6 × ' + num(+v.wt) + ') ÷ ' + num(+v.dex, 1) + ' = ' + num(rate, 2) + ' mL/hr' }],
-      notes: ['لو الناتج مش منطقي مع حجم السوائل المسموح، الحل تغيير تركيز الدكستروز مش زيادة السائل.'],
+      head: 'Fluid rate = ' + num(rate, 1) + ' mL/hr',
+      steps: [{ t: '1. Calculation', d: 'mL/hr = (GIR × 6 × weight) ÷ D% = (' + num(+v.gir, 2) + ' × 6 × ' + num(+v.wt) + ') ÷ ' + num(+v.dex, 1) + ' = ' + num(rate, 2) + ' mL/hr' }],
+      notes: ['If the result does not fit the allowed fluid volume, change the dextrose concentration rather than increasing the fluid.'],
       refs: [R_GOM]
     };
   }
@@ -610,12 +610,12 @@ N.reg({
   run: function (v) {
     var v1 = ((+v.c2) * (+v.v2)) / (+v.c1), dil = (+v.v2) - v1;
     return {
-      head: 'خد ' + num(v1, 1) + ' mL من D' + num(+v.c1, 0) + ' + ' + num(dil, 1) + ' mL ماء/سائل',
+      head: 'Take ' + num(v1, 1) + ' mL of D' + num(+v.c1, 0) + ' + ' + num(dil, 1) + ' mL water/fluid',
       steps: [
-        { t: '١. المعادلة', d: 'C1 × V1 = C2 × V2 → V1 = (C2 × V2) ÷ C1 = (' + num(+v.c2, 1) + ' × ' + num(+v.v2, 0) + ') ÷ ' + num(+v.c1, 1) + ' = ' + num(v1, 2) + ' mL' },
-        { t: '٢. الباقي', d: 'Diluent = ' + num(+v.v2, 0) + ' − ' + num(v1, 2) + ' = ' + num(dil, 2) + ' mL' }
+        { t: '1. Formula', d: 'C1 × V1 = C2 × V2 → V1 = (C2 × V2) ÷ C1 = (' + num(+v.c2, 1) + ' × ' + num(+v.v2, 0) + ') ÷ ' + num(+v.c1, 1) + ' = ' + num(v1, 2) + ' mL' },
+        { t: '2. The rest', d: 'Diluent = ' + num(+v.v2, 0) + ' − ' + num(v1, 2) + ' = ' + num(dil, 2) + ' mL' }
       ],
-      notes: ['التركيز بيُكتب كنسبة مئوية = جرام لكل 100 mL. الحساب ده للمزج النظري؛ التخفيف الفعلي في الحضانة بيحتاج شروط تعقيم وبروتوكول صيدلية.'],
+      notes: ['Concentration is written as a percentage = grams per 100 mL. This is theoretical mixing arithmetic; actual dilution on the nursery needs aseptic conditions and a pharmacy protocol.'],
       refs: [R_GOM]
     };
   }
