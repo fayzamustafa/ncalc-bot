@@ -1054,7 +1054,7 @@ N.reg({
     var age = +v.age, wt = +v.wt, cuffed = String(v.type) === 'cuffed';
     var size, how, depth;
     if (age < 1) {
-      size = wt < 1 ? 2.5 : wt < 2 ? 3.0 : wt < 3 ? 3.5 : (cuffed ? 3.5 : 4.0);
+      size = wt < 1 ? 2.5 : wt < 2 ? 3.0 : wt <= 3 ? 3.5 : (cuffed ? 3.5 : 4.0);
       how = 'Neonate/infant: the size comes from weight (' + num(wt, 1) + ' kg); NRP: under 1 kg = 2.5, 1–2 kg = 3.0, 2–3 kg = 3.5, over 3 kg = 3.5–4.0.';
       depth = 'Depth: 3 × the size = ' + num(size * 3, 1) + ' cm at the lip, or NRP: 6 + weight = ' + num(6 + wt, 1) + ' cm';
     } else {
