@@ -636,8 +636,8 @@ N.reg({
   title: 'Corrected sodium',
   sub: 'corrected Na for hyperglycaemia',
   refs: [
-    'Katz MA. Hyperglycemia-induced hyponatremia — calculation of expected serum sodium depression. N Engl J Med. 1973;289(16):843–844 — تصحيح 1.6 mEq لكل 100 mg/dL.',
-    'Hillier TA, Abbott RD, Barrett EJ. Hyponatremia: evaluating the correction factor for hyperglycemia. Am J Med. 1999;106(4):399–403 — معامل 2.4 mEq لكل 100 mg/dL (أدق في السكر العالي).'
+    'Katz MA. Hyperglycemia-induced hyponatremia — calculation of expected serum sodium depression. N Engl J Med. 1973;289(16):843–844 — correction of 1.6 mEq per 100 mg/dL.',
+    'Hillier TA, Abbott RD, Barrett EJ. Hyponatremia: evaluating the correction factor for hyperglycemia. Am J Med. 1999;106(4):399–403 — factor 2.4 mEq per 100 mg/dL (more accurate at high glucose).'
   ],
   fields: [
     { key: 'na', label: 'Measured sodium', unit: 'mEq/L', type: 'num', min: 90, max: 190, req: true },
@@ -649,14 +649,14 @@ N.reg({
     var katz = (+v.na) + 0.016 * (gluMg - 100);
     var hill = (+v.na) + 0.024 * (gluMg - 100);
     var steps = [
-      { t: '١. السكر بـmg/dL', d: String(v.unit) === 'mmol/L' ? num(+v.glu, 1) + ' mmol/L × 18 = ' + num(gluMg, 0) + ' mg/dL' : num(gluMg, 0) + ' mg/dL' },
-      { t: '٢. Katz (1973)', d: 'Na مصحّح = ' + num(+v.na, 0) + ' + 0.016 × (' + num(gluMg, 0) + ' − 100) = ' + num(katz, 1) + ' mEq/L' },
-      { t: '٣. Hillier (1999)', d: 'Na مصحّح = ' + num(+v.na, 0) + ' + 0.024 × (' + num(gluMg, 0) + ' − 100) = ' + num(hill, 1) + ' mEq/L' }
+      { t: '1. Glucose in mg/dL', d: String(v.unit) === 'mmol/L' ? num(+v.glu, 1) + ' mmol/L × 18 = ' + num(gluMg, 0) + ' mg/dL' : num(gluMg, 0) + ' mg/dL' },
+      { t: '2. Katz (1973)', d: 'Corrected Na = ' + num(+v.na, 0) + ' + 0.016 × (' + num(gluMg, 0) + ' − 100) = ' + num(katz, 1) + ' mEq/L' },
+      { t: '3. Hillier (1999)', d: 'Corrected Na = ' + num(+v.na, 0) + ' + 0.024 × (' + num(gluMg, 0) + ' − 100) = ' + num(hill, 1) + ' mEq/L' }
     ];
-    var notes = ['الاتنين منشورين؛ Katz أشهر في الاستخدام والـHillier أدق لما السكر عالي جداً. الفرق بينهم ' + num(hill - katz, 1) + ' mEq/L.'];
-    if (gluMg < 150) notes.push('لو السكر قريب من الطبيعي، التصحيح مش مؤثر عملياً.');
+    var notes = ['Both are published; Katz is the more widely used and Hillier is more accurate at very high glucose. The difference between them is ' + num(hill - katz, 1) + ' mEq/L.'];
+    if (gluMg < 150) notes.push('When the glucose is near normal the correction makes no practical difference.');
     return {
-      head: 'Na مصحّح = ' + num(katz, 1) + ' mEq/L (Katz) / ' + num(hill, 1) + ' (Hillier)',
+      head: 'Corrected Na = ' + num(katz, 1) + ' mEq/L (Katz) / ' + num(hill, 1) + ' (Hillier)',
       steps: steps, notes: notes,
       refs: ['Katz MA. N Engl J Med. 1973;289:843–844.', 'Hillier TA, Abbott RD, Barrett EJ. Am J Med. 1999;106:399–403.']
     };
@@ -675,9 +675,9 @@ N.reg({
   run: function (v) {
     var c = (+v.ca) + 0.8 * (4.0 - (+v.alb));
     return {
-      head: 'Ca مصحّح = ' + num(c, 2) + ' mg/dL',
-      steps: [{ t: '١. الحساب', d: 'Ca مصحّح = ' + num(+v.ca, 1) + ' + 0.8 × (4.0 − ' + num(+v.alb, 1) + ') = ' + num(c, 2) + ' mg/dL (طبيعي 8.5–10.5)' }],
-      notes: ['المعادلة دي تقديرية؛ لو الألبومين منخفض جداً أو في أمراض كبد/كلى، الكالسيوم المتأين (ionised Ca) هو الأدق.'],
+      head: 'Corrected Ca = ' + num(c, 2) + ' mg/dL',
+      steps: [{ t: '1. Calculation', d: 'Corrected Ca = ' + num(+v.ca, 1) + ' + 0.8 × (4.0 − ' + num(+v.alb, 1) + ') = ' + num(c, 2) + ' mg/dL (normal 8.5–10.5)' }],
+      notes: ['This equation is an estimate; with very low albumin or in liver or kidney disease, ionised calcium is more accurate.'],
       refs: ['Payne RB, et al. Br Med J. 1973;4:643–646.']
     };
   }
@@ -689,7 +689,7 @@ N.reg({
   sub: 'Cockcroft-Gault',
   refs: ['Cockcroft DW, Gault MH. Prediction of creatinine clearance from serum creatinine. Nephron. 1976;16(1):31–41.'],
   fields: [
-    { key: 'age', label: 'Age', unit: 'سنة', type: 'num', min: 18, max: 110, req: true },
+    { key: 'age', label: 'Age', unit: 'years', type: 'num', min: 18, max: 110, req: true },
     { key: 'wt', label: 'Weight', unit: 'kg', type: 'num', min: 20, max: 300, req: true },
     { key: 'scr', label: 'Creatinine', unit: 'mg/dL', type: 'num', min: 0.1, max: 20, req: true },
     { key: 'sex', label: 'Sex', unit: '', type: 'choice', req: true, choices: SEX }
@@ -700,8 +700,8 @@ N.reg({
     var val = base * f;
     return {
       head: 'CrCl = ' + num(val, 1) + ' mL/min',
-      steps: [{ t: '١. الحساب', d: 'CrCl = [(140 − ' + num(+v.age, 0) + ') × ' + num(+v.wt, 0) + '] ÷ (72 × ' + num(+v.scr, 2) + ') = ' + num(base, 1) + (f !== 1 ? ' × 0.85 (أنثى) = ' + num(val, 1) : '') + ' mL/min' }],
-      notes: ['Cockcroft-Gault بتستخدم الوزن الفعلي؛ في السمنة الوزن المثالي أدق، وفي الوذمة الوزن بيضخّم الرقم.', 'الرقم ده لضبط جرعات الأدوية، مش لتشخيص CKD.'],
+      steps: [{ t: '1. Calculation', d: 'CrCl = [(140 − ' + num(+v.age, 0) + ') × ' + num(+v.wt, 0) + '] ÷ (72 × ' + num(+v.scr, 2) + ') = ' + num(base, 1) + (f !== 1 ? ' × 0.85 (female) = ' + num(val, 1) : '') + ' mL/min' }],
+      notes: ['Cockcroft-Gault uses actual body weight; in obesity ideal body weight is more accurate, and oedema inflates the result.', 'This number is for adjusting drug doses, not for diagnosing CKD.'],
       refs: ['Cockcroft DW, Gault MH. Nephron. 1976;16:31–41.']
     };
   }
@@ -713,7 +713,7 @@ N.reg({
   sub: 'race-free creatinine equation',
   refs: ['Inker LA, Eneanya ND, Coresh J, et al. New creatinine- and cystatin C–based equations to estimate GFR without race. N Engl J Med. 2021;385(19):1737–1749.'],
   fields: [
-    { key: 'age', label: 'Age', unit: 'سنة', type: 'num', min: 18, max: 110, req: true },
+    { key: 'age', label: 'Age', unit: 'years', type: 'num', min: 18, max: 110, req: true },
     { key: 'scr', label: 'Creatinine', unit: 'mg/dL', type: 'num', min: 0.1, max: 20, req: true },
     { key: 'sex', label: 'Sex', unit: '', type: 'choice', req: true, choices: SEX }
   ],
@@ -721,14 +721,14 @@ N.reg({
     var f = isF(v.sex), k = f ? 0.7 : 0.9, a = f ? -0.241 : -0.302;
     var r = (+v.scr) / k;
     var e = 142 * Math.pow(Math.min(r, 1), a) * Math.pow(Math.max(r, 1), -1.2) * Math.pow(0.9938, +v.age) * (f ? 1.012 : 1);
-    var stage = e >= 90 ? 'G1 (طبيعي أو عالي)' : e >= 60 ? 'G2 (نقص بسيط)' : e >= 45 ? 'G3a' : e >= 30 ? 'G3b' : e >= 15 ? 'G4' : 'G5';
+    var stage = e >= 90 ? 'G1 (normal or high)' : e >= 60 ? 'G2 (mild reduction)' : e >= 45 ? 'G3a' : e >= 30 ? 'G3b' : e >= 15 ? 'G4' : 'G5';
     return {
       head: 'eGFR = ' + num(e, 0) + ' mL/min/1.73m² — ' + stage,
       steps: [
-        { t: '١. المعادلة', d: 'eGFR = 142 × min(Scr/κ,1)^α × max(Scr/κ,1)^−1.200 × 0.9938^Age × (1.012 لو أنثى)' },
-        { t: '٢. القيم', d: 'κ = ' + k + '، α = ' + a + '، Scr/κ = ' + num(r, 3) + ' → eGFR = ' + num(e, 1) + ' mL/min/1.73m²' }
+        { t: '1. Formula', d: 'eGFR = 142 × min(Scr/κ,1)^α × max(Scr/κ,1)^−1.200 × 0.9938^Age × (1.012 if female)' },
+        { t: '2. Values', d: 'κ = ' + k + ', α = ' + a + ', Scr/κ = ' + num(r, 3) + ' → eGFR = ' + num(e, 1) + ' mL/min/1.73m²' }
       ],
-      notes: ['دي نسخة 2021 (من غير معامل العرق). شرائح KDIGO G1–G5 بتتحدد بالـeGFR مع الألبومين في البول.', 'المعادلة معتمدة للبالغين؛ الأطفال ليهم معادلة Schwartz.'],
+      notes: ['This is the 2021 version (without the race factor). KDIGO stages G1–G5 are set by eGFR together with urine albumin.', 'The equation is validated in adults; children use the Schwartz equation.'],
       refs: ['Inker LA, et al. N Engl J Med. 2021;385:1737–1749.']
     };
   }
@@ -747,7 +747,7 @@ N.reg({
     var b = Math.sqrt(((+v.h) * (+v.wt)) / 3600);
     return {
       head: 'BSA = ' + num(b, 2) + ' m²',
-      steps: [{ t: '١. الحساب', d: 'BSA = √(الطول × الوزن ÷ 3600) = √(' + num(+v.h, 0) + ' × ' + num(+v.wt) + ' ÷ 3600) = ' + num(b, 3) + ' m²' }],
+      steps: [{ t: '1. Calculation', d: 'BSA = √(height × weight ÷ 3600) = √(' + num(+v.h, 0) + ' × ' + num(+v.wt) + ' ÷ 3600) = ' + num(b, 3) + ' m²' }],
       refs: ['Mosteller RD. N Engl J Med. 1987;317:1098.']
     };
   }
@@ -757,18 +757,18 @@ N.reg({
   id: 'bmi', group: 'lab',
   title: 'BMI',
   sub: 'body mass index',
-  refs: ['WHO. Obesity: preventing and managing the global epidemic. WHO Technical Report Series 894. Geneva: WHO; 2000 — شرائح الوزن.'],
+  refs: ['WHO. Obesity: preventing and managing the global epidemic. WHO Technical Report Series 894. Geneva: WHO; 2000 — weight categories.'],
   fields: [
     { key: 'wt', label: 'Weight', unit: 'kg', type: 'num', min: 1, max: 400, req: true },
     { key: 'h', label: 'Height', unit: 'cm', type: 'num', min: 30, max: 230, req: true }
   ],
   run: function (v) {
     var m = (+v.h) / 100, b = (+v.wt) / (m * m);
-    var cat = b < 18.5 ? 'نقص وزن' : b < 25 ? 'طبيعي' : b < 30 ? 'زيادة وزن' : b < 35 ? 'سمنة درجة 1' : b < 40 ? 'سمنة درجة 2' : 'سمنة درجة 3';
+    var cat = b < 18.5 ? 'underweight' : b < 25 ? 'normal' : b < 30 ? 'overweight' : b < 35 ? 'obesity class 1' : b < 40 ? 'obesity class 2' : 'obesity class 3';
     return {
       head: 'BMI = ' + num(b, 1) + ' kg/m² — ' + cat,
-      steps: [{ t: '١. الحساب', d: 'BMI = ' + num(+v.wt) + ' ÷ (' + num(m, 2) + ' m)² = ' + num(b, 1) + ' kg/m²' }],
-      notes: ['الشرائح دي للبالغين. الأطفال بيستخدموا BMI-for-age percentile.'],
+      steps: [{ t: '1. Calculation', d: 'BMI = ' + num(+v.wt) + ' ÷ (' + num(m, 2) + ' m)² = ' + num(b, 1) + ' kg/m²' }],
+      notes: ['These categories are for adults. Children use BMI-for-age percentiles.'],
       refs: ['WHO Technical Report Series 894, 2000.']
     };
   }
@@ -778,7 +778,7 @@ N.reg({
   id: 'ibw', group: 'lab',
   title: 'Ideal body weight (IBW)',
   sub: 'Devine formula',
-  refs: ['Devine BJ. Gentamicin therapy. Drug Intell Clin Pharm. 1974;8:650–655 — معادلة الوزن المثالي المستخدمة في ضبط الجرعات.'],
+  refs: ['Devine BJ. Gentamicin therapy. Drug Intell Clin Pharm. 1974;8:650–655 — the ideal body weight equation used for dose adjustment.'],
   fields: [
     { key: 'h', label: 'Height', unit: 'cm', type: 'num', min: 120, max: 230, req: true },
     { key: 'sex', label: 'Sex', unit: '', type: 'choice', req: true, choices: SEX }
@@ -789,8 +789,8 @@ N.reg({
     var ibw = base + 2.3 * over;
     return {
       head: 'IBW = ' + num(ibw, 1) + ' kg',
-      steps: [{ t: '١. الحساب', d: 'IBW = ' + base + ' + 2.3 × (' + num(inch, 1) + ' بوصة − 60) = ' + num(ibw, 1) + ' kg' }],
-      notes: ['معادلة Devine للبالغين. لو الطول أقل من 152 سم الناتج مش موثوق.'],
+      steps: [{ t: '1. Calculation', d: 'IBW = ' + base + ' + 2.3 × (' + num(inch, 1) + ' inches − 60) = ' + num(ibw, 1) + ' kg' }],
+      notes: ['The Devine equation for adults. Below 152 cm the result is unreliable.'],
       refs: ['Devine BJ. Drug Intell Clin Pharm. 1974;8:650–655.']
     };
   }
@@ -809,14 +809,14 @@ N.reg({
   ],
   run: function (v) {
     var calc = 2 * (+v.na) + (+v.glu) / 18 + (+v.bun) / 2.8;
-    var steps = [{ t: '١. المحسوب', d: 'Osm = 2 × ' + num(+v.na, 0) + ' + ' + num(+v.glu, 0) + '/18 + ' + num(+v.bun, 0) + '/2.8 = ' + num(calc, 1) + ' mOsm/kg' }];
+    var steps = [{ t: '1. Calculated', d: 'Osm = 2 × ' + num(+v.na, 0) + ' + ' + num(+v.glu, 0) + '/18 + ' + num(+v.bun, 0) + '/2.8 = ' + num(calc, 1) + ' mOsm/kg' }];
     var head = 'Osmolality = ' + num(calc, 0) + ' mOsm/kg';
-    var notes = ['المعادلة دي بتستخدم 2×Na؛ صيغة Dorwart الأصلية 1.86 × (Na + K). لو دخلت البوتاسيوم بتفرق شوية.'];
+    var notes = ['This equation uses 2 × Na; Dorwart\'s original is 1.86 × (Na + K). If you include potassium it changes a little.'];
     if (v.meas) {
       var gap = (+v.meas) - calc;
       head += ' — gap = ' + num(gap, 0);
-      steps.push({ t: '٢. Osmolal gap', d: 'Gap = ' + num(+v.meas, 0) + ' − ' + num(calc, 1) + ' = ' + num(gap, 1) + ' mOsm/kg (طبيعي أقل من 10)' });
-      if (gap > 10) notes.push('Gap مرتفع: فكر في كحولات/جليكول/بروتين عالي أو سكر تراكمي — راجع بروتوكول السموم.');
+      steps.push({ t: '2. Osmolal gap', d: 'Gap = ' + num(+v.meas, 0) + ' − ' + num(calc, 1) + ' = ' + num(gap, 1) + ' mOsm/kg (normal below 10)' });
+      if (gap > 10) notes.push('Raised gap: think of alcohols, glycols, high protein or accumulated sugars; check the toxicology protocol.');
     }
     return { head: head, steps: steps, notes: notes, refs: ['Dorwart WV, Chalmers L. Ann Intern Med. 1975;83:215–217.'] };
   }
@@ -835,12 +835,12 @@ N.reg({
   ],
   run: function (v) {
     var f = ((+v.una) * (+v.scr)) / ((+v.sna) * (+v.ucr)) * 100;
-    var txt = f < 1 ? 'أقل من 1% → pre-renal (نقص تروية)' : f > 2 ? 'أكبر من 2% → intrinsic renal (ATN)' : 'بين 1 و2% → غير حاسم';
+    var txt = f < 1 ? 'below 1% → pre-renal (hypoperfusion)' : f > 2 ? 'above 2% → intrinsic renal (ATN)' : 'between 1 and 2% → inconclusive';
     return {
       head: 'FENa = ' + num(f, 2) + '%',
       verdict: txt,
-      steps: [{ t: '١. الحساب', d: 'FENa = (uNa × sCr) ÷ (sNa × uCr) × 100 = (' + num(+v.una, 0) + ' × ' + num(+v.scr, 2) + ') ÷ (' + num(+v.sna, 0) + ' × ' + num(+v.ucr, 1) + ') × 100 = ' + num(f, 2) + '%' }],
-      notes: ['FENa بتبقى غير موثوقة مع مدرات البول (loop diuretics) أو CKD أو مانيتول. في الحالات دي FEUrea أنسب.'],
+      steps: [{ t: '1. Calculation', d: 'FENa = (uNa × sCr) ÷ (sNa × uCr) × 100 = (' + num(+v.una, 0) + ' × ' + num(+v.scr, 2) + ') ÷ (' + num(+v.sna, 0) + ' × ' + num(+v.ucr, 1) + ') × 100 = ' + num(f, 2) + '%' }],
+      notes: ['FENa is unreliable with loop diuretics, CKD or mannitol. In those cases FEUrea is more suitable.'],
       refs: ['Espinel CH. JAMA. 1976;236:579–581.']
     };
   }
@@ -859,12 +859,12 @@ N.reg({
   ],
   run: function (v) {
     var f = ((+v.uur) * (+v.scr)) / ((+v.sur) * (+v.ucr)) * 100;
-    var txt = f < 35 ? 'أقل من 35% → pre-renal' : 'أكبر من 35% → intrinsic renal';
+    var txt = f < 35 ? 'below 35% → pre-renal' : 'above 35% → intrinsic renal';
     return {
       head: 'FEUrea = ' + num(f, 1) + '%',
       verdict: txt,
-      steps: [{ t: '١. الحساب', d: 'FEUrea = (uUrea × sCr) ÷ (sUrea × uCr) × 100 = ' + num(f, 1) + '%' }],
-      notes: ['مهم: اليوريا في الدم والبول Noزم بنفس الوحدة (BUN مع BUN أو urea مع urea). لو مختلطين النتيجة غلط.'],
+      steps: [{ t: '1. Calculation', d: 'FEUrea = (uUrea × sCr) ÷ (sUrea × uCr) × 100 = ' + num(f, 1) + '%' }],
+      notes: ['Important: serum and urine urea must be in the same unit (BUN with BUN, or urea with urea). Mixed units give a wrong result.'],
       refs: ['Carvounis CP, et al. Kidney Int. 2002;62:2223–2229.']
     };
   }
@@ -883,9 +883,9 @@ N.reg({
     var c = ((+v.l0) - (+v.l1)) / (+v.l0) * 100;
     return {
       head: 'Lactate clearance = ' + num(c, 0) + '%',
-      verdict: c >= 10 ? 'نزل 10% أو أكتر → استجابة مقبولة حسب الدراسات' : 'أقل من 10% → مفيش استجابة كافية، راجع السبب',
-      steps: [{ t: '١. الحساب', d: 'Clearance = (' + num(+v.l0, 1) + ' − ' + num(+v.l1, 1) + ') ÷ ' + num(+v.l0, 1) + ' × 100 = ' + num(c, 1) + '%' }],
-      notes: ['Clearance سالب معناها اللاكتات زاد.'],
+      verdict: c >= 10 ? 'fell by 10% or more → an adequate response in the studies' : 'below 10% → not an adequate response; look for the cause',
+      steps: [{ t: '1. Calculation', d: 'Clearance = (' + num(+v.l0, 1) + ' − ' + num(+v.l1, 1) + ') ÷ ' + num(+v.l0, 1) + ' × 100 = ' + num(c, 1) + '%' }],
+      notes: ['A negative clearance means the lactate rose.'],
       refs: ['Nguyen HB, et al. Crit Care Med. 2004;32:1637–1642.']
     };
   }
