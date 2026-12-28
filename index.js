@@ -904,8 +904,8 @@ N.reg({
   title: 'Tidal volume (6–8 mL/kg)',
   sub: 'tidal volume by weight',
   refs: [
-    'ARDSNet / ARMA trial: Brower RG, Matthay MA, Morris A, et al. Ventilation with lower tidal volumes as compared with traditional tidal volumes for acute lung injury and the acute respiratory distress syndrome. N Engl J Med. 2000;342(18):1301–1308 — 6 mL/kg من الوزن المتوقع (PBW).',
-    'Devine BJ. Drug Intell Clin Pharm. 1974;8:650–655 — معادلة الوزن المثالي.'
+    'ARDSNet / ARMA trial: Brower RG, Matthay MA, Morris A, et al. Ventilation with lower tidal volumes as compared with traditional tidal volumes for acute lung injury and the acute respiratory distress syndrome. N Engl J Med. 2000;342(18):1301–1308 — 6 mL/kg of predicted body weight (PBW).',
+    'Devine BJ. Drug Intell Clin Pharm. 1974;8:650–655 — the ideal body weight equation.'
   ],
   fields: [
     { key: 'mode', label: 'Patient', unit: '', type: 'choice', req: true, choices: ['Adult (IBW from height)', 'Child/neonate (actual weight)'] },
@@ -919,19 +919,19 @@ N.reg({
     if (adult) {
       var inch = (+v.h) / 2.54, f = String(v.sex).indexOf('Female') >= 0;
       base = (f ? 45.5 : 50) + 2.3 * (inch - 60);
-      label = 'PBW (Devine) من الطول ' + num(+v.h, 0) + ' سم = ' + num(base, 1) + ' kg';
+      label = 'PBW (Devine) from height ' + num(+v.h, 0) + ' cm = ' + num(base, 1) + ' kg';
     } else {
       base = +v.wt;
-      label = 'الوزن الفعلي = ' + num(base, 1) + ' kg';
+      label = 'Actual weight = ' + num(base, 1) + ' kg';
     }
     return {
       head: 'VT = ' + num(base * 6, 0) + '–' + num(base * 8, 0) + ' mL (6–8 mL/kg)',
       steps: [
-        { t: '١. الوزن المستخدم', d: label },
-        { t: '٢. المدى', d: '6 mL/kg = ' + num(base * 6, 0) + ' mL، 7 = ' + num(base * 7, 0) + ' mL، 8 = ' + num(base * 8, 0) + ' mL' },
-        { t: '٣. حسب ARDSNet', d: 'في ARDS ابدأ 6 mL/kg من الـPBW وعدّل حسب الـplateau pressure (هدف أقل من 30 cmH2O)' }
+        { t: '1. Weight used', d: label },
+        { t: '2. Range', d: '6 mL/kg = ' + num(base * 6, 0) + ' mL, 7 = ' + num(base * 7, 0) + ' mL, 8 = ' + num(base * 8, 0) + ' mL' },
+        { t: '3. Per ARDSNet', d: 'In ARDS start at 6 mL/kg of PBW and adjust on plateau pressure (target below 30 cmH2O)' }
       ],
-      notes: ['الوزن المستخدم في البالغين هو الوزن المتوقع من الطول (PBW) مش الوزن على السرير — ده اللي ARDSNet بتقول عليه.'],
+      notes: ['The weight used in adults is the predicted body weight from height (PBW), not the weight on the bed; that is what ARDSNet specifies.'],
       refs: ['Brower RG, et al. N Engl J Med. 2000;342:1301–1308.']
     };
   }
@@ -942,12 +942,12 @@ N.reg({
   title: 'ETT size',
   sub: 'cuffed / uncuffed by age',
   refs: [
-    'Advanced Paediatric Life Support (APLS), 6th ed. Wiley-Blackwell — معادلة العمر للأنبوبة غير المنفوخة: (العمر ÷ 4) + 4.',
-    'American Heart Association. Pediatric Advanced Life Support (PALS) 2020, Circulation. 2020;142(16_suppl_2) — المقاسات حسب العمر والوزن.',
-    'American Academy of Pediatrics. Neonatal Resuscitation Program (NRP), 8th ed. — مقاسات حديثي الولادة حسب الوزن.'
+    'Advanced Paediatric Life Support (APLS), 6th ed. Wiley-Blackwell — the age formula for the uncuffed tube: (age ÷ 4) + 4.',
+    'American Heart Association. Pediatric Advanced Life Support (PALS) 2020, Circulation. 2020;142(16_suppl_2) — sizes by age and weight.',
+    'American Academy of Pediatrics. Neonatal Resuscitation Program (NRP), 8th ed. — neonatal sizes by weight.'
   ],
   fields: [
-    { key: 'age', label: 'Age', unit: 'سنة (اكتب 0 لحديث الولادة)', type: 'num', min: 0, max: 18, req: true },
+    { key: 'age', label: 'Age', unit: 'years (enter 0 for a neonate)', type: 'num', min: 0, max: 18, req: true },
     { key: 'wt', label: 'Weight', unit: 'kg', type: 'num', min: 0.3, max: 100, req: true },
     { key: 'type', label: 'Tube type', unit: '', type: 'choice', req: true, choices: ['uncuffed', 'cuffed'] }
   ],
@@ -956,24 +956,24 @@ N.reg({
     var size, how, depth;
     if (age < 1) {
       size = wt < 1 ? 2.5 : wt < 2 ? 3.0 : wt < 3 ? 3.5 : (cuffed ? 3.5 : 4.0);
-      how = 'حديث ولادة/رضيع: المقاس من الوزن (' + num(wt, 1) + ' kg) — NRP: أقل من 1 kg = 2.5، 1–2 kg = 3.0، 2–3 kg = 3.5، أكبر من 3 kg = 3.5–4.0.';
-      depth = 'العمق: 3 × المقاس = ' + num(size * 3, 1) + ' سم عند الشفة، أو NRP: 6 + الوزن = ' + num(6 + wt, 1) + ' سم';
+      how = 'Neonate/infant: the size comes from weight (' + num(wt, 1) + ' kg); NRP: under 1 kg = 2.5, 1–2 kg = 3.0, 2–3 kg = 3.5, over 3 kg = 3.5–4.0.';
+      depth = 'Depth: 3 × the size = ' + num(size * 3, 1) + ' cm at the lip, or NRP: 6 + weight = ' + num(6 + wt, 1) + ' cm';
     } else {
       size = cuffed ? age / 4 + 3.5 : age / 4 + 4;
       size = Math.round(size * 2) / 2;
-      how = 'المعادلة (' + (cuffed ? 'cuffed' : 'uncuffed') + '): ' + num(age, 1) + ' ÷ 4 + ' + (cuffed ? '3.5' : '4') + ' = ' + num(cuffed ? age / 4 + 3.5 : age / 4 + 4, 2) + ' → ' + num(size, 1);
-      depth = 'العمق (شفه): 3 × المقاس = ' + num(size * 3, 1) + ' سم';
+      how = 'Formula (' + (cuffed ? 'cuffed' : 'uncuffed') + '): ' + num(age, 1) + ' ÷ 4 + ' + (cuffed ? '3.5' : '4') + ' = ' + num(cuffed ? age / 4 + 3.5 : age / 4 + 4, 2) + ' → ' + num(size, 1);
+      depth = 'Depth (oral): 3 × the size = ' + num(size * 3, 1) + ' cm';
     }
     return {
-      head: 'ETT داخلي = ' + num(size, 1) + ' mm (' + (cuffed ? 'cuffed' : 'uncuffed') + ')',
+      head: 'ETT internal diameter = ' + num(size, 1) + ' mm (' + (cuffed ? 'cuffed' : 'uncuffed') + ')',
       steps: [
-        { t: '١. المقاس', d: how },
-        { t: '٢. العمق', d: depth }
+        { t: '1. Size', d: how },
+        { t: '2. Depth', d: depth }
       ],
       notes: [
-        'الأنبوبة الـcuffed أصغر بنصف مقاس من الـuncuffed في نفس العمر.',
-        'المعادلة دي تقدير — دايمًا جهّز مقاس أكبر ومقاس أصغر، والتأكيد بالسمع والأشعة.',
-        'في حديثي الولادة الـcuffed مش مستخدمة على نطاق واسع؛ بروتوكول الوحدة هو المرجع.'
+        'A cuffed tube is half a size smaller than an uncuffed one at the same age.',
+        'This formula is an estimate; always have one size larger and one smaller ready, and confirm by auscultation and X-ray.',
+        'Cuffed tubes are not widely used in neonates; the unit protocol is the reference.'
       ],
       refs: ['APLS 6th ed.', 'AHA PALS 2020, Circulation 2020;142(16_suppl_2).', 'NRP 8th ed.']
     };
@@ -985,26 +985,26 @@ N.reg({
   title: 'NG tube length',
   sub: 'NEMU / age estimate',
   refs: [
-    'Hockenberry MJ, Wilson D. Wong\'s Essentials of Pediatric Nursing, 11th ed. Elsevier — تقدير طول الأنبوبة بالعمر (العمر ÷ 2 + 10 سم).',
-    'قياس NEMU (الأنف – الأذن – منتصف السرة) هو الطريقة المعتمدة عملياً في الأطفال وحديثي الولادة.'
+    'Hockenberry MJ, Wilson D. Wong\'s Essentials of Pediatric Nursing, 11th ed. Elsevier — estimating tube length by age (age ÷ 2 + 10 cm).',
+    'The NEMU measurement (nose, ear, mid-umbilicus) is the method relied on in practice for children and neonates.'
   ],
   fields: [
-    { key: 'age', label: 'Age', unit: 'سنة (0 لحديث الولادة)', type: 'num', min: 0, max: 18, req: true },
-    { key: 'nemu', label: 'If you measured NEMU', unit: 'سم', type: 'num', min: 5, max: 120, req: false }
+    { key: 'age', label: 'Age', unit: 'years (0 for a neonate)', type: 'num', min: 0, max: 18, req: true },
+    { key: 'nemu', label: 'If you measured NEMU', unit: 'cm', type: 'num', min: 5, max: 120, req: false }
   ],
   run: function (v) {
     var age = +v.age, est = age / 2 + 10;
-    var steps = [{ t: '١. التقدير بالعمر', d: 'الطول ≈ (' + num(age, 1) + ' ÷ 2) + 10 = ' + num(est, 1) + ' سم' }];
-    var head = 'تقدير الطول = ' + num(est, 1) + ' سم';
+    var steps = [{ t: '1. Age estimate', d: 'Length ≈ (' + num(age, 1) + ' ÷ 2) + 10 = ' + num(est, 1) + ' cm' }];
+    var head = 'Estimated length = ' + num(est, 1) + ' cm';
     if (v.nemu) {
-      head = 'الطول = ' + num(+v.nemu, 0) + ' سم (قياس NEMU)';
-      steps.push({ t: '٢. القياس', d: 'NEMU المقاس = ' + num(+v.nemu, 0) + ' سم — ده اللي بيتعتمد عليه، والتقدير بالعمر (' + num(est, 1) + ' سم) للتحقق بس' });
+      head = 'Length = ' + num(+v.nemu, 0) + ' cm (NEMU measurement)';
+      steps.push({ t: '2. Measurement', d: 'Measured NEMU = ' + num(+v.nemu, 0) + ' cm; that is what is relied on, and the age estimate (' + num(est, 1) + ' cm) is only a check' });
     }
     return {
       head: head, steps: steps,
       notes: [
-        'التقدير بالعمر للتحقق السريع بس. القياس من الأنف للأذن لمنتصف السرة (NEMU) هو المعتمد.',
-        'في حديثي الولادة والعمر أقل من سنة، مفيش معادلة موثوقة بالعمر — القياس إلزامي.'
+        'The age estimate is only a quick check. The nose-ear-mid-umbilicus (NEMU) measurement is what is relied on.',
+        'In neonates and under one year there is no reliable age formula; measuring is mandatory.'
       ],
       refs: ['Wong\'s Essentials of Pediatric Nursing, 11th ed.']
     };
@@ -1018,8 +1018,8 @@ __mods["scores"] = function(module, exports, require) {
 var N = require('./core.js');
 var num = N.num;
 
-var R_TEA = 'Teasdale G, Jennett B. Assessment of coma and impaired consciousness: a practical scale. Lancet. 1974;2(7872):81–84 — Glasgow Coma Scale الأصلية.';
-var R_REI = 'Reilly PL, Simpson DA, Sprod R, Thomas L. Assessing the conscious level in infants and young children: a paediatric version of the Glasgow Coma Scale. Childs Nerv Syst. 1988;4(1):30–33 — نسخة الأطفال.';
+var R_TEA = 'Teasdale G, Jennett B. Assessment of coma and impaired consciousness: a practical scale. Lancet. 1974;2(7872):81–84 — the original Glasgow Coma Scale.';
+var R_REI = 'Reilly PL, Simpson DA, Sprod R, Thomas L. Assessing the conscious level in infants and young children: a paediatric version of the Glasgow Coma Scale. Childs Nerv Syst. 1988;4(1):30–33 — the paediatric version.';
 var R_APG = 'Apgar V. A proposal for a new method of evaluation of the newborn infant. Curr Res Anesth Analg. 1953;32(4):260–267.';
 var R_NEWS = 'Royal College of Physicians. National Early Warning Score (NEWS) 2: Standardising the assessment of acute-illness severity in the NHS. London: RCP; 2017.';
 var R_QSOFA = 'Singer M, Deutschman CS, Seymour CW, et al. The Third International Consensus Definitions for Sepsis and Septic Shock (Sepsis-3). JAMA. 2016;315(8):801–810.';
@@ -1041,17 +1041,17 @@ N.reg({
     var intub = String(v.intub).indexOf('Yes') >= 0;
     var total = e + m + (intub ? 0 : ver);
     var max = intub ? 10 : 15;
-    var sev = intub ? 'متنبب: النتيجة من ' + max + '، وV بتتسجل 1T' :
-      total <= 8 ? 'severe (8 أو أقل)' : total <= 12 ? 'moderate (9–12)' : 'mild (13–15)';
+    var sev = intub ? 'Intubated: the score is out of ' + max + ', and V is recorded as 1T' :
+      total <= 8 ? 'severe (8 or less)' : total <= 12 ? 'moderate (9–12)' : 'mild (13–15)';
     return {
       head: 'GCS = ' + total + (intub ? 'T' : '') + ' / ' + max + ' — ' + sev,
       steps: [
-        { t: '١. المكونات', d: 'E' + e + ' + V' + (intub ? '1T' : ver) + ' + M' + m },
-        { t: '٢. المجموع', d: e + (intub ? 0 : ver) + m + ' من ' + max }
+        { t: '1. Components', d: 'E' + e + ' + V' + (intub ? '1T' : ver) + ' + M' + m },
+        { t: '2. Total', d: e + (intub ? 0 : ver) + m + ' out of ' + max }
       ],
       notes: intub
-        ? ['المريض متنبب: V بتتسجل 1T والنتيجة من 10، فمينفعش تقارنها بمقياس الـ15 في القرارات.', 'سجّل المكونات (E3 V1T M5) مش المجموع بس.']
-        : ['GCS 8 أو أقل معناها فكر في تأمين مجرى الهواء — القرار للطبيب.', 'سجّل المكونات (E4 V5 M6) مش المجموع بس، لأن نفس المجموع ممكن ييجي من تركيبات مختلفة.'],
+        ? ['The patient is intubated: V is recorded as 1T and the score is out of 10, so it cannot be compared with the 15-point scale in decisions.', 'Record the components (E3 V1T M5), not just the total.']
+        : ['A GCS of 8 or less means considering airway protection; the decision is the doctor\'s.', 'Record the components (E4 V5 M6), not just the total, because the same total can come from different combinations.'],
       refs: [R_TEA]
     };
   }
@@ -1073,8 +1073,8 @@ N.reg({
     var sev = total <= 8 ? 'severe' : total <= 12 ? 'moderate' : 'mild';
     return {
       head: 'Paediatric GCS = ' + total + ' / 15 — ' + sev,
-      steps: [{ t: '١. المكونات', d: 'E' + e + ' + V' + ver + ' + M' + m + ' = ' + total }],
-      notes: ['الوصف اللفظي بيتغيّر مع العمر (قبل الكلام: المناغاة والبكاء بدل الكلمات). استخدم الوصف المناسب لعمر الطفل.', 'قبل سنة واحدة الأرقام أقل موثوقية — قارن بخط الأساس للطفل.'],
+      steps: [{ t: '1. Components', d: 'E' + e + ' + V' + ver + ' + M' + m + ' = ' + total }],
+      notes: ['The verbal description changes with age (before speech: cooing and crying instead of words). Use the description that fits the child\'s age.', 'Under one year the numbers are less reliable; compare with the child\'s baseline.'],
       refs: [R_REI]
     };
   }
@@ -1088,18 +1088,18 @@ N.reg({
   fields: [
     { key: 'a', label: 'Appearance (colour)', unit: '', type: 'choice', req: true, choices: ['2 — completely pink', '1 — body pink, extremities blue', '0 — completely blue/pale'] },
     { key: 'p', label: 'Pulse', unit: '', type: 'choice', req: true, choices: ['2 — over 100', '1 — under 100', '0 — none'] },
-    { key: 'g', label: 'Grimace (response)', unit: '', type: 'choice', req: true, choices: ['2 — cry/cough/sneeze', '1 — grimace or weak cry', '0 — none استجابة'] },
+    { key: 'g', label: 'Grimace (response)', unit: '', type: 'choice', req: true, choices: ['2 — cry/cough/sneeze', '1 — grimace or weak cry', '0 — none'] },
     { key: 'act', label: 'Activity (muscle tone)', unit: '', type: 'choice', req: true, choices: ['2 — active flexed movement', '1 — some flexion', '0 — flaccid'] },
-    { key: 'r', label: 'Respiration', unit: '', type: 'choice', req: true, choices: ['2 — strong cry, regular breathing', '1 — irregular breathing or weak cry', '0 — none تنفس'] }
+    { key: 'r', label: 'Respiration', unit: '', type: 'choice', req: true, choices: ['2 — strong cry, regular breathing', '1 — irregular breathing or weak cry', '0 — none'] }
   ],
   run: function (v) {
     var a = parseInt(v.a, 10), p = parseInt(v.p, 10), g = parseInt(v.g, 10), act = parseInt(v.act, 10), r = parseInt(v.r, 10);
     var t = a + p + g + act + r;
-    var sev = t >= 7 ? 'مطمئن (7–10)' : t >= 4 ? 'متوسط الانخفاض (4–6)' : 'منخفض (0–3)';
+    var sev = t >= 7 ? 'reassuring (7–10)' : t >= 4 ? 'moderately depressed (4–6)' : 'low (0–3)';
     return {
       head: 'Apgar = ' + t + ' / 10 — ' + sev,
-      steps: [{ t: '١. المكونات', d: 'Appearance ' + a + ' + Pulse ' + p + ' + Grimace ' + g + ' + Activity ' + act + ' + Respiration ' + r + ' = ' + t }],
-      notes: ['الـApgar بيتسجل عند دقيقة و5 دقايق (وكل 5 دقايق بعدها لو أقل من 7). الرقم لوحده مش بيحدد الإنعاش — القرار سريري.'],
+      steps: [{ t: '1. Components', d: 'Appearance ' + a + ' + Pulse ' + p + ' + Grimace ' + g + ' + Activity ' + act + ' + Respiration ' + r + ' = ' + t }],
+      notes: ['Apgar is recorded at one and five minutes (and every 5 minutes after that if below 7). The number alone does not determine resuscitation; the decision is clinical.'],
       refs: [R_APG]
     };
   }
@@ -1130,16 +1130,16 @@ N.reg({
     var s7 = temp <= 35.0 ? 3 : temp <= 36.0 ? 1 : temp <= 38.0 ? 0 : temp <= 39.0 ? 1 : 2;
     var total = s1 + s2 + s3 + s4 + s5 + s6 + s7;
     var maxSingle = Math.max(s1, s2, s3, s4, s5, s6, s7);
-    var band = total >= 7 ? 'خطر عالي — تقييم عاجل من فريق الطوارئ' :
-               total >= 5 ? 'خطر متوسط — مراجعة طبيب عاجلة' :
-               maxSingle === 3 ? 'خطر منخفض-متوسط — مراجعة طبيب الجناح' : 'خطر منخفض — متابعة روتينية';
+    var band = total >= 7 ? 'high risk — urgent assessment by the emergency team' :
+               total >= 5 ? 'moderate risk — urgent medical review' :
+               maxSingle === 3 ? 'low-to-moderate risk — ward doctor review' : 'low risk — routine follow-up';
     return {
       head: 'NEWS2 = ' + total + ' — ' + band,
       steps: [
-        { t: '١. النقاط', d: 'RR ' + s1 + '، SpO2 ' + s2 + '، O2 ' + s3 + '، SBP ' + s4 + '، HR ' + s5 + '، وعي ' + s6 + '، حرارة ' + s7 },
-        { t: '٢. المجموع', d: s1 + ' + ' + s2 + ' + ' + s3 + ' + ' + s4 + ' + ' + s5 + ' + ' + s6 + ' + ' + s7 + ' = ' + total + ' (من 20)، وأعلى بند لوحده = ' + maxSingle }
+        { t: '1. Points', d: 'RR ' + s1 + ', SpO2 ' + s2 + ', O2 ' + s3 + ', SBP ' + s4 + ', HR ' + s5 + ', consciousness ' + s6 + ', temperature ' + s7 },
+        { t: '2. Total', d: s1 + ' + ' + s2 + ' + ' + s3 + ' + ' + s4 + ' + ' + s5 + ' + ' + s6 + ' + ' + s7 + ' = ' + total + ' out of 20, and the highest single item = ' + maxSingle }
       ],
-      notes: ['دي Scale 1 للـSpO2 (الافتراضية). Scale 2 للحالات اللي الهدف فيها 88–92% زي COPD — Noزم تختارها من الجدول الأصلي مش من البوت.', 'شرائح NEWS2 دي للبالغين؛ الأطفال ليهم PEWS.'],
+      notes: ['This is SpO2 Scale 1 (the default). Scale 2 is for patients whose target is 88–92%, such as COPD; choose it from the original chart, not from the bot.', 'These NEWS2 bands are for adults; children use PEWS.'],
       refs: [R_NEWS]
     };
   }
@@ -1159,9 +1159,9 @@ N.reg({
     var a = (+v.rr) >= 22 ? 1 : 0, b = (+v.sbp) <= 100 ? 1 : 0, c = (+v.gcs) < 15 ? 1 : 0;
     var t = a + b + c;
     return {
-      head: 'qSOFA = ' + t + ' / 3 — ' + (t >= 2 ? 'خطر وفاة أعلى، راجع احتمال sepsis' : 'أقل من 2'),
-      steps: [{ t: '١. البنود', d: 'RR ≥22: ' + a + '، SBP ≤100: ' + b + '، GCS <15: ' + c + ' → ' + t }],
-      notes: ['qSOFA أداة تنبيه سريعة مش تشخيص. Sepsis-3 بتشترط عدوى مشتبهة + SOFA ≥2.', 'qSOFA مش معتمدة للأطفال.'],
+      head: 'qSOFA = ' + t + ' / 3 — ' + (t >= 2 ? 'higher mortality risk; consider sepsis' : 'below 2'),
+      steps: [{ t: '1. Items', d: 'RR ≥22: ' + a + ', SBP ≤100: ' + b + ', GCS <15: ' + c + ' → ' + t }],
+      notes: ['qSOFA is a quick warning tool, not a diagnosis. Sepsis-3 requires suspected infection plus a SOFA of 2 or more.', 'qSOFA is not validated in children.'],
       refs: [R_QSOFA]
     };
   }
@@ -1185,9 +1185,9 @@ N.reg({
     var d = ((+v.wbc) > 12 || (+v.wbc) < 4) ? 1 : 0;
     var t = a + b + c + d;
     return {
-      head: 'SIRS = ' + t + ' / 4 — ' + (t >= 2 ? 'SIRS إيجابي' : 'SIRS سلبي'),
-      steps: [{ t: '١. البنود', d: 'حرارة >38 أو <36: ' + a + '، نبض >90: ' + b + '، تنفس >20: ' + c + '، WBC >12 أو <4: ' + d + ' → ' + t }],
-      notes: ['SIRS اتشالت من تعريف sepsis الحالي (Sepsis-3) لكن لسه مستخدمة في بروتوكولات كتير ومفيدة كتنبيه.'],
+      head: 'SIRS = ' + t + ' / 4 — ' + (t >= 2 ? 'SIRS positive' : 'SIRS negative'),
+      steps: [{ t: '1. Items', d: 'temperature >38 or <36: ' + a + ', pulse >90: ' + b + ', respiration >20: ' + c + ', WBC >12 or <4: ' + d + ' → ' + t }],
+      notes: ['SIRS was dropped from the current sepsis definition (Sepsis-3) but is still used in many protocols and is useful as a warning.'],
       refs: [R_SIRS]
     };
   }
@@ -1222,11 +1222,11 @@ N.reg({
   ],
   run: function (v) {
     var t = pick(v, ['s1', 's2', 's3', 's4', 's5', 's6']);
-    var risk = t <= 9 ? 'خطر عالي جداً' : t <= 12 ? 'خطر عالي' : t <= 14 ? 'خطر متوسط' : t <= 18 ? 'خطر بسيط' : 'مفيش خطر واضح';
+    var risk = t <= 9 ? 'very high risk' : t <= 12 ? 'high risk' : t <= 14 ? 'moderate risk' : t <= 18 ? 'low risk' : 'no clear risk';
     return {
       head: 'Braden = ' + t + ' / 23 — ' + risk,
-      steps: [{ t: '١. المجموع', d: 'المجموع من 6 بنود = ' + t + ' (كل ما الرقم أقل، الخطر أعلى)' }],
-      notes: ['شرائح الخطر دي من Bergstrom 1987؛ بعض المستشفيات بتستخدم شرائح مختلفة — بروتوكول الوحدة أولى.'],
+      steps: [{ t: '1. Total', d: 'The total from 6 items = ' + t + ' (the lower the number, the higher the risk)' }],
+      notes: ['These risk bands come from Bergstrom 1987; some hospitals use different bands, and the unit protocol comes first.'],
       refs: [R_BRA]
     };
   }
@@ -1247,10 +1247,10 @@ N.reg({
   ],
   run: function (v) {
     var t = pick(v, ['m1', 'm2', 'm3', 'm4', 'm5', 'm6']);
-    var risk = t >= 45 ? 'خطر عالي (45+)' : t >= 25 ? 'خطر متوسط (25–44)' : 'خطر منخفض (0–24)';
+    var risk = t >= 45 ? 'high risk (45+)' : t >= 25 ? 'moderate risk (25–44)' : 'low risk (0–24)';
     return {
       head: 'Morse = ' + t + ' — ' + risk,
-      steps: [{ t: '١. المجموع', d: 'مجموع البنود = ' + t + ' من 125' }],
+      steps: [{ t: '1. Total', d: 'The items add up to ' + t + ' out of 125' }],
       refs: [R_MOR]
     };
   }
@@ -1266,15 +1266,15 @@ N.reg({
     { key: 'l', label: 'Legs', unit: '', type: 'choice', req: true, choices: ['0 — normal', '1 — restless', '2 — kicking or rigid'] },
     { key: 'a', label: 'Activity', unit: '', type: 'choice', req: true, choices: ['0 — normal', '1 — restless', '2 — rigid'] },
     { key: 'c', label: 'Cry', unit: '', type: 'choice', req: true, choices: ['0 — none', '1 — moaning', '2 — constant crying'] },
-    { key: 's', label: 'Consolability', unit: '', type: 'choice', req: true, choices: ['0 — comfortable', '1 — بيهدى بالكلام', '2 — hard to console'] }
+    { key: 's', label: 'Consolability', unit: '', type: 'choice', req: true, choices: ['0 — comfortable', '1 — settles with talking', '2 — hard to console'] }
   ],
   run: function (v) {
     var t = pick(v, ['f', 'l', 'a', 'c', 's']);
-    var sev = t <= 3 ? 'مفيش ألم أو بسيط' : t <= 6 ? 'ألم متوسط' : 'ألم شديد';
+    var sev = t <= 3 ? 'no pain or mild' : t <= 6 ? 'moderate pain' : 'severe pain';
     return {
       head: 'FLACC = ' + t + ' / 10 — ' + sev,
-      steps: [{ t: '١. المجموع', d: 'F + L + A + C + S = ' + t }],
-      notes: ['FLACC للأطفال من شهرين لـ7 سنين أو اللي مش قادرين يوصفوا الألم.'],
+      steps: [{ t: '1. Total', d: 'F + L + A + C + S = ' + t }],
+      notes: ['FLACC is for children from two months to seven years, or anyone unable to describe their pain.'],
       refs: [R_FLA]
     };
   }
@@ -1294,9 +1294,9 @@ N.reg({
   run: function (v) {
     var t = pick(v, ['f', 'b', 'm', 'c']);
     return {
-      head: 'CPOT = ' + t + ' / 8 — ' + (t > 2 ? 'ألم محتمل، راجع الخطة' : 'مفيش ألم واضح'),
-      steps: [{ t: '١. المجموع', d: 'F + B + M + C = ' + t + ' (أكبر من 2 يعتبر ألم)' }],
-      notes: ['البند الرابع بيتغيّر: Compliance لو متنبب، أو Vocalization لو مش متنبب — البوت بيستخدم Compliance.'],
+      head: 'CPOT = ' + t + ' / 8 — ' + (t > 2 ? 'possible pain; review the plan' : 'no clear pain'),
+      steps: [{ t: '1. Total', d: 'F + B + M + C = ' + t + ' (above 2 counts as pain)' }],
+      notes: ['The fourth item changes: compliance if intubated, or vocalisation if not; the bot uses compliance.'],
       refs: [R_CPO]
     };
   }
@@ -1318,9 +1318,9 @@ N.reg({
     var f1 = y('f1'), f2 = y('f2'), f3 = y('f3'), f4 = y('f4');
     var pos = f1 && f2 && (f3 || f4);
     return {
-      head: 'CAM-ICU: ' + (pos ? 'إيجابي — delirium محتمل' : 'سلبي'),
-      steps: [{ t: '١. القاعدة', d: 'إيجابي لو (1 و2) + (3 أو 4). عندك: 1=' + f1 + '، 2=' + f2 + '، 3=' + f3 + '، 4=' + f4 + ' → ' + (pos ? 'إيجابي' : 'سلبي') }],
-      notes: ['Noزم تقييم RASS الأول. لو المريض غايب عن الوعي تماماً (RASS −4/−5) مينفعش تعمل CAM-ICU.'],
+      head: 'CAM-ICU: ' + (pos ? 'positive — possible delirium' : 'negative'),
+      steps: [{ t: '1. Rule', d: 'Positive if (1 and 2) + (3 or 4). You have: 1=' + f1 + ', 2=' + f2 + ', 3=' + f3 + ', 4=' + f4 + ' → ' + (pos ? 'positive' : 'negative') }],
+      notes: ['RASS must be assessed first. If the patient is deeply unresponsive (RASS −4/−5) CAM-ICU cannot be done.'],
       refs: [R_CAM]
     };
   }
