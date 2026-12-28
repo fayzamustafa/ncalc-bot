@@ -2010,13 +2010,13 @@ __mods["neo_drugs"] = function(module, exports, require) {
 var N = require('./core.js');
 var num = N.num;
 
-var R_GENT = 'Queensland Clinical Guidelines. Neonatal medicine: Gentamicin (NMedQ25.038-V4-R30). Clinical Excellence Queensland — 5 mg/kg، والفاصل حسب العمر الحملي الحالي؛ مبني على NeoFax/Paediatrics (Merative Micromedex, 2025).';
-var R_MERO = 'Queensland Clinical Guidelines. Neonatal medicine: Meropenem (NeoMedQ). Clinical Excellence Queensland — 20 mg/kg عدوى عادية و40 mg/kg شديدة، والفاصل حسب يوم الحياة؛ مبني على NeoFax/Paediatrics.';
-var R_FURO = 'Queensland Clinical Guidelines. Neonatal medicine: Frusemide (NeoMedQ). Clinical Excellence Queensland — 1–2 mg/kg، والفاصل حسب العمر الحملي الحالي؛ مبني على NeoFax/Paediatrics.';
-var R_CAF = 'European Medicines Agency. Peyona (caffeine citrate) 20 mg/mL, Summary of Product Characteristics, EMEA/H/C/001014 (updated 2024) — Load 20 mg/kg وMaintenance 5 mg/kg/day.';
+var R_GENT = 'Queensland Clinical Guidelines. Neonatal medicine: Gentamicin (NMedQ25.038-V4-R30). Clinical Excellence Queensland — 5 mg/kg, with the interval by current gestational age; based on NeoFax/Paediatrics (Merative Micromedex, 2025).';
+var R_MERO = 'Queensland Clinical Guidelines. Neonatal medicine: Meropenem (NeoMedQ). Clinical Excellence Queensland — 20 mg/kg for ordinary infection and 40 mg/kg for severe, with the interval by day of life; based on NeoFax/Paediatrics.';
+var R_FURO = 'Queensland Clinical Guidelines. Neonatal medicine: Frusemide (NeoMedQ). Clinical Excellence Queensland — 1–2 mg/kg, with the interval by current gestational age; based on NeoFax/Paediatrics.';
+var R_CAF = 'European Medicines Agency. Peyona (caffeine citrate) 20 mg/mL, Summary of Product Characteristics, EMEA/H/C/001014 (updated 2024) — load 20 mg/kg and maintenance 5 mg/kg/day.';
 var R_BNFC = 'BNF for Children (current edition), BMJ Group / RPS / RCPCH — to convert concentration to volume.';
 
-var NOTE = 'الجرعة والفاصل من الجدول المنشور المكتوب فوق. البوت مابيعدّلش الجرعة، ومابيوصفش — لو الحالة مختلفة (فشل كلوي، ECMO، وزن غير متوقع) الجدول مش كافي، ارجع للطبيب والصيدلي.';
+var NOTE = 'The dose and interval come from the published table above. The bot does not adjust the dose and does not prescribe; if the case is different (renal failure, ECMO, unexpected weight) the table is not enough, go back to the doctor and pharmacist.';
 
 N.reg({
   id: 'neo_gent', group: 'neo',
@@ -2031,14 +2031,14 @@ N.reg({
     var w = +v.wt, mg = 5 * w, ml = mg / 10;
     var gap = String(v.ga).indexOf('29+6') >= 0 ? 48 : String(v.ga).indexOf('30+0') >= 0 ? 36 : 24;
     return {
-      head: '5 mg/kg = ' + num(mg, 1) + ' mg (' + num(ml, 2) + ' mL من 10 mg/mL) كل ' + gap + ' ساعة',
+      head: '5 mg/kg = ' + num(mg, 1) + ' mg (' + num(ml, 2) + ' mL of 10 mg/mL) every ' + gap + ' hours',
       steps: [
-        { t: '١. الجرعة', d: '5 mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg' },
-        { t: '٢. الحجم', d: num(mg, 1) + ' mg ÷ 10 mg/mL = ' + num(ml, 2) + ' mL' },
-        { t: '٣. الفاصل المستخدم', d: String(v.ga) + ' → كل ' + gap + ' ساعة (الجدول: ≤29+6 كل 48 س، 30+0–34+6 كل 36 س، ≥35+0 كل 24 س)' },
-        { t: '٤. في اليوم', d: num(mg * (24 / gap), 1) + ' mg/day' }
+        { t: '1. Dose', d: '5 mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg' },
+        { t: '2. Volume', d: num(mg, 1) + ' mg ÷ 10 mg/mL = ' + num(ml, 2) + ' mL' },
+        { t: '3. Interval used', d: String(v.ga) + ' → every ' + gap + ' hours (table: ≤29+6 every 48 h, 30+0–34+6 every 36 h, ≥35+0 every 24 h)' },
+        { t: '4. Per day', d: num(mg * (24 / gap), 1) + ' mg/day' }
       ],
-      notes: [NOTE, 'BNFc بيفاصل حسب العمر بعد الولادة مش العمر الحملي: لحد 7 أيام كل 36 ساعة، ومن 7 لـ28 يوم كل 24 ساعة. يعني طفل مبتسر عدّى اليوم السابع بياخد فاصل أقصر بكتير عند BNFc (24 س) عن جدول كوينزلاند اللي فوق (36 أو 48 س حسب العمر الحملي) — راجع بروتوكول وحدتك قبل ما تختار.', 'مراقبة المستوى: trough قبل الجرعة التالتة لو العلاج أكثر من 48 ساعة أو وظائف كلى متأثرة — الهدف أقل من 2 mg/L حسب المونوجراف.'],
+      notes: [NOTE, 'BNFc sets the interval by postnatal age rather than gestational age: up to 7 days every 36 hours, and from 7 to 28 days every 24 hours. So a preterm infant past day 7 gets a much shorter interval under BNFc (24 h) than in the Queensland table above (36 or 48 h depending on gestational age); check your unit protocol before choosing.', 'Level monitoring: a trough before the third dose if treatment runs past 48 hours or renal function is affected; the target is below 2 mg/L per the monograph.'],
       refs: [R_GENT]
     };
   }
@@ -2058,14 +2058,14 @@ N.reg({
     var w = +v.wt, per = String(v.sev).indexOf('40') >= 0 ? 40 : 20;
     var mg = per * w, gap = String(v.dol).indexOf('0 – 6') >= 0 ? 12 : 8;
     return {
-      head: per + ' mg/kg = ' + num(mg, 1) + ' mg كل ' + gap + ' ساعة',
+      head: per + ' mg/kg = ' + num(mg, 1) + ' mg every ' + gap + ' hours',
       steps: [
-        { t: '١. الجرعة', d: per + ' mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg/dose' },
-        { t: '٢. الفاصل', d: String(v.dol) + ' → كل ' + gap + ' ساعة' },
-        { t: '٣. في اليوم', d: num(mg * (24 / gap), 1) + ' mg/day في ' + num(24 / gap, 0) + ' جرعات' },
-        { t: '٤. التحضير', d: 'يُحل الفيال 50 mg/mL ثم يُخفف لـ20 mg/mL ويُعطى على 15–30 دقيقة' }
+        { t: '1. Dose', d: per + ' mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg/dose' },
+        { t: '2. Interval', d: String(v.dol) + ' → every ' + gap + ' hours' },
+        { t: '3. Per day', d: num(mg * (24 / gap), 1) + ' mg/day in ' + num(24 / gap, 0) + ' doses' },
+        { t: '4. Preparation', d: 'Reconstitute the vial to 50 mg/mL, dilute to 20 mg/mL and give over 15–30 minutes' }
       ],
-      notes: [NOTE, 'كل 1 g فيه 3.92 mmol صوديوم — احسبها لو الطفل بياخد صوديوم محدود.'],
+      notes: [NOTE, 'Each 1 g contains 3.92 mmol sodium; count it if the infant is on a sodium restriction.'],
       refs: [R_MERO]
     };
   }
@@ -2084,27 +2084,27 @@ N.reg({
     var w = +v.wt, p = String(v.phase), steps = [], head;
     if (p.indexOf('Loading dose 20') >= 0) {
       var mg = 20 * w;
-      head = 'تحميل: ' + num(mg, 1) + ' mg = ' + num(mg / 20, 2) + ' mL، على 30 دقيقة';
-      steps.push({ t: '١. الحساب', d: '20 mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg من caffeine citrate (20 mg/mL) = ' + num(mg / 20, 2) + ' mL' });
-      steps.push({ t: '٢. الإعطاء', d: 'تسريب وريدي على 30 دقيقة، مرة واحدة' });
-      steps.push({ t: '٣. بعدها', d: 'الصيانة تبدأ بعد 24 ساعة من التحميل' });
+      head = 'Load: ' + num(mg, 1) + ' mg = ' + num(mg / 20, 2) + ' mL, over 30 minutes';
+      steps.push({ t: '1. Calculation', d: '20 mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg of caffeine citrate (20 mg/mL) = ' + num(mg / 20, 2) + ' mL' });
+      steps.push({ t: '2. Administration', d: 'IV infusion over 30 minutes, once' });
+      steps.push({ t: '3. After that', d: 'Maintenance starts 24 hours after the load' });
     } else if (p.indexOf('Maintenance 5') >= 0) {
       var m5 = 5 * w;
-      head = 'صيانة: ' + num(m5, 1) + ' mg = ' + num(m5 / 20, 3) + ' mL كل 24 ساعة';
-      steps.push({ t: '١. الحساب', d: '5 mg/kg/day × ' + num(w) + ' kg = ' + num(m5, 1) + ' mg/day = ' + num(m5 / 20, 3) + ' mL (20 mg/mL)' });
-      steps.push({ t: '٢. الإعطاء', d: 'كل 24 ساعة، وريدي على 10 دقايق أو فموي/أنبوب' });
+      head = 'Maintenance: ' + num(m5, 1) + ' mg = ' + num(m5 / 20, 3) + ' mL every 24 hours';
+      steps.push({ t: '1. Calculation', d: '5 mg/kg/day × ' + num(w) + ' kg = ' + num(m5, 1) + ' mg/day = ' + num(m5 / 20, 3) + ' mL (20 mg/mL)' });
+      steps.push({ t: '2. Administration', d: 'Every 24 hours, IV over 10 minutes or by mouth/NG tube' });
     } else if (p.indexOf('Second load') >= 0) {
-      head = 'تحميل تاني: ' + num(10 * w, 1) + '–' + num(20 * w, 1) + ' mg (' + num(10 * w / 20, 2) + '–' + num(20 * w / 20, 2) + ' mL)';
-      steps.push({ t: '١. الحساب', d: '10–20 mg/kg × ' + num(w) + ' kg = ' + num(10 * w, 1) + '–' + num(20 * w, 1) + ' mg، يعني ' + num(10 * w / 20, 2) + '–' + num(20 * w / 20, 2) + ' mL' });
-      steps.push({ t: '٢. الشرط', d: 'بعد 24 ساعة من التحميل الأول ولو الاستجابة ضعيفة، والحد الأقصى 20 mg/kg' });
+      head = 'Second load: ' + num(10 * w, 1) + '–' + num(20 * w, 1) + ' mg (' + num(10 * w / 20, 2) + '–' + num(20 * w / 20, 2) + ' mL)';
+      steps.push({ t: '1. Calculation', d: '10–20 mg/kg × ' + num(w) + ' kg = ' + num(10 * w, 1) + '–' + num(20 * w, 1) + ' mg, that is ' + num(10 * w / 20, 2) + '–' + num(20 * w / 20, 2) + ' mL' });
+      steps.push({ t: '2. Condition', d: '24 hours after the first load and only if the response is poor; the maximum is 20 mg/kg' });
     } else {
-      head = 'صيانة أعلى: ' + num(10 * w, 1) + ' mg/day = ' + num(10 * w / 20, 2) + ' mL كل 24 ساعة';
-      steps.push({ t: '١. الحساب', d: '10 mg/kg/day × ' + num(w) + ' kg = ' + num(10 * w, 1) + ' mg = ' + num(10 * w / 20, 2) + ' mL' });
-      steps.push({ t: '٢. الشرط', d: 'تُستخدم لو الاستجابة ضعيفة، مع مراقبة مستوى الكافيين في البلازما' });
+      head = 'Higher maintenance: ' + num(10 * w, 1) + ' mg/day = ' + num(10 * w / 20, 2) + ' mL every 24 hours';
+      steps.push({ t: '1. Calculation', d: '10 mg/kg/day × ' + num(w) + ' kg = ' + num(10 * w, 1) + ' mg = ' + num(10 * w / 20, 2) + ' mL' });
+      steps.push({ t: '2. Condition', d: 'Used when the response is poor, with plasma caffeine levels monitored' });
     }
     return {
       head: head, steps: steps,
-      notes: ['caffeine citrate 20 mg = caffeine base 10 mg — الجدول كله بالـcitrate، لو الوصفة مكتوبة base اقسم على 2.', NOTE],
+      notes: ['Caffeine citrate 20 mg = caffeine base 10 mg; the whole table is in citrate, so if the prescription is written in base divide by 2.', NOTE],
       refs: [R_CAF]
     };
   }
@@ -2125,22 +2125,22 @@ N.reg({
     var w = +v.wt, mg = (+v.dose) * w;
     var iv = String(v.route).indexOf('Intravenous') >= 0;
     var vol = iv ? mg / 1 : mg / 10;
-    var gap = String(v.ga).indexOf('32+6') >= 0 ? 'كل 24 ساعة'
-      : String(v.ga).indexOf('33+0') >= 0 ? 'كل 24 ساعة (ويتمدد لـ12 ساعة لو محتاج)'
-      : 'كل 12–24 ساعة (ويتمدد لـ6–8 ساعات لو محتاج)';
+    var gap = String(v.ga).indexOf('32+6') >= 0 ? 'every 24 hours'
+      : String(v.ga).indexOf('33+0') >= 0 ? 'every 24 hours (extended to 12 hours if needed)'
+      : 'every 12–24 hours (extended to 6–8 hours if needed)';
     var steps = [
-      { t: '١. الجرعة', d: num(+v.dose, 1) + ' mg/kg × ' + num(w) + ' kg = ' + num(mg, 2) + ' mg/dose' },
-      { t: '٢. الحجم', d: iv ? num(mg, 2) + ' mg ÷ 1 mg/mL (بعد التخفيف) = ' + num(vol, 2) + ' mL' : num(mg, 2) + ' mg ÷ 10 mg/mL = ' + num(vol, 2) + ' mL' },
-      { t: '٣. الفاصل', d: String(v.ga) + ' → ' + gap }
+      { t: '1. Dose', d: num(+v.dose, 1) + ' mg/kg × ' + num(w) + ' kg = ' + num(mg, 2) + ' mg/dose' },
+      { t: '2. Volume', d: iv ? num(mg, 2) + ' mg ÷ 1 mg/mL (after dilution) = ' + num(vol, 2) + ' mL' : num(mg, 2) + ' mg ÷ 10 mg/mL = ' + num(vol, 2) + ' mL' },
+      { t: '3. Interval', d: String(v.ga) + ' → ' + gap }
     ];
     if (iv) {
       var maxMgMin = 0.5 * w;
-      steps.push({ t: '٤. أقصى سرعة', d: 'الحد الأقصى 0.5 mg/kg/min = ' + num(maxMgMin, 2) + ' mg/min → الجرعة دي Noزم تاخد ' + num(mg / maxMgMin, 1) + ' دقيقة على الأقل (والجدول يقول 2–5 دقايق)' });
+      steps.push({ t: '4. Maximum rate', d: 'The maximum is 0.5 mg/kg/min = ' + num(maxMgMin, 2) + ' mg/min, so this dose must take at least ' + num(mg / maxMgMin, 1) + ' minutes (the table says 2–5 minutes)' });
     }
     return {
       head: num(mg, 2) + ' mg = ' + num(vol, 2) + ' mL — ' + gap,
       steps: steps,
-      notes: [NOTE, iv ? 'التحضير الوريدي: اسحب 10 mg (1 mL) وكمّل لـ10 mL بمحلول ملح 0.9% → التركيز 1 mg/mL.' : 'الشراب 10 mg/mL.', 'راقب البوتاسيوم والإدرار والسوائل — الفوروسيميد بيفقد ماء وصوديوم وبوتاسيوم.'],
+      notes: [NOTE, iv ? 'IV preparation: draw up 10 mg (1 mL) and make up to 10 mL with 0.9% saline, giving 1 mg/mL.' : 'The oral solution is 10 mg/mL.', 'Watch potassium, urine output and fluid balance; frusemide loses water, sodium and potassium.'],
       refs: [R_FURO]
     };
   }
@@ -2154,11 +2154,11 @@ var N = require('./core.js');
 var num = N.num;
 
 var R_LEV = 'Queensland Clinical Guidelines. Neonatal medicine: Levetiracetam (NeoMedQ). Clinical Excellence Queensland — load 20 mg/kg, maintenance 10 mg/kg every 12 hours, maximum 40–60 mg/kg/day.';
-var R_TXA = 'Australasian Neonatal Medicines Formulary (ANMF). Tranexamic acid, neonatal monograph v1.0 (2024), Royal Hospital for Women, NSW Health — 10–15 mg/kg/dose، وتسريب 1–5 mg/kg/hour للنزيف الجراحي.';
-var R_ETA = 'Health Products Regulatory Authority (Ireland). Dicynene (etamsylate) 250 mg/2 mL solution for injection, Summary of Product Characteristics — 12.5 mg/kg كل 6 ساعات لأول 4 أيام في حديثي الولادة أقل من 1.5 kg.';
+var R_TXA = 'Australasian Neonatal Medicines Formulary (ANMF). Tranexamic acid, neonatal monograph v1.0 (2024), Royal Hospital for Women, NSW Health — 10–15 mg/kg/dose, and an infusion of 1–5 mg/kg/hour for surgical bleeding.';
+var R_ETA = 'Health Products Regulatory Authority (Ireland). Dicynene (etamsylate) 250 mg/2 mL solution for injection, Summary of Product Characteristics — 12.5 mg/kg every 6 hours for the first 4 days in neonates under 1.5 kg.';
 var R_BNFC = 'BNF for Children (current edition), BMJ Group / RPS / RCPCH — to convert concentration to volume.';
 
-var NOTE = 'الجرعة والفاصل من الجدول المنشور المكتوب فوق. البوت مابيعدّلش ومابيوصفش.';
+var NOTE = 'The dose and interval come from the published table above. The bot does not adjust and does not prescribe.';
 
 N.reg({
   id: 'neo_lev', group: 'neo',
@@ -2175,24 +2175,24 @@ N.reg({
     if (p.indexOf('Load') >= 0) {
       var mg = 20 * w;
       return {
-        head: 'تحميل: ' + num(mg, 1) + ' mg' + (iv ? ' (' + num(mg / 15, 2) + ' mL من 15 mg/mL) على 15 دقيقة' : ''),
+        head: 'Load: ' + num(mg, 1) + ' mg' + (iv ? ' (' + num(mg / 15, 2) + ' mL of 15 mg/mL) over 15 minutes' : ''),
         steps: [
-          { t: '١. الجرعة', d: '20 mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg' },
-          iv ? { t: '٢. الحجم', d: num(mg, 1) + ' ÷ 15 mg/mL = ' + num(mg / 15, 2) + ' mL (تخفيف 300 mg لـ20 mL بمحلول ملح)' } : { t: '٢. الطريق', d: 'فموي/أنبوب بنفس الجرعة، من غير اعتبار للرضعات' },
-          { t: '٣. بعدها', d: 'الصيانة 10 mg/kg كل 12 ساعة تبدأ بعد 12 ساعة' }
+          { t: '1. Dose', d: '20 mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg' },
+          iv ? { t: '2. Volume', d: num(mg, 1) + ' ÷ 15 mg/mL = ' + num(mg / 15, 2) + ' mL (300 mg diluted to 20 mL with saline)' } : { t: '2. Route', d: 'By mouth/NG tube at the same dose, regardless of feeds' },
+          { t: '3. After that', d: 'Maintenance 10 mg/kg every 12 hours, starting 12 hours later' }
         ],
-        notes: [NOTE, 'المصدر: مونوجراف Levetiracetam لحديثي الولادة، مبني على جداول منشورة. لو التشخيص مش مؤكد (نوبات) راجع الطبيب.'],
+        notes: [NOTE, 'Source: the neonatal levetiracetam monograph, built on published tables. If the diagnosis (seizures) is not confirmed, check with the doctor.'],
         refs: [R_LEV]
       };
     }
     if (p.indexOf('Status epilepticus') >= 0) {
       var m40 = 40 * w;
       return {
-        head: 'حالة صرعية: ' + num(m40, 1) + ' mg وريدياً على 5 دقايق (50 mg/mL)',
+        head: 'Status epilepticus: ' + num(m40, 1) + ' mg IV over 5 minutes (50 mg/mL)',
         steps: [
-          { t: '١. الجرعة', d: '40 mg/kg × ' + num(w) + ' kg = ' + num(m40, 1) + ' mg' },
-          { t: '٢. الحجم', d: num(m40, 1) + ' ÷ 50 mg/mL = ' + num(m40 / 50, 2) + ' mL (تخفيف 250 mg لـ5 mL)' },
-          { t: '٣. لو مفيش استجابة', d: 'بعد 20 دقيقة جرعة إضافية 20 mg/kg = ' + num(20 * w, 1) + ' mg' }
+          { t: '1. Dose', d: '40 mg/kg × ' + num(w) + ' kg = ' + num(m40, 1) + ' mg' },
+          { t: '2. Volume', d: num(m40, 1) + ' ÷ 50 mg/mL = ' + num(m40 / 50, 2) + ' mL (250 mg diluted to 5 mL)' },
+          { t: '3. If no response', d: 'After 20 minutes an extra 20 mg/kg = ' + num(20 * w, 1) + ' mg' }
         ],
         notes: [NOTE],
         refs: [R_LEV]
@@ -2200,11 +2200,11 @@ N.reg({
     }
     var m10 = 10 * w;
     return {
-      head: 'صيانة: ' + num(m10, 1) + ' mg كل 12 ساعة = ' + num(m10 * 2, 1) + ' mg/day',
+      head: 'Maintenance: ' + num(m10, 1) + ' mg every 12 hours = ' + num(m10 * 2, 1) + ' mg/day',
       steps: [
-        { t: '١. الجرعة الواحدة', d: '10 mg/kg × ' + num(w) + ' kg = ' + num(m10, 1) + ' mg كل 12 ساعة' },
-        iv ? { t: '٢. الحجم', d: num(m10, 1) + ' ÷ 15 mg/mL = ' + num(m10 / 15, 2) + ' mL على 15 دقيقة' } : { t: '٢. الطريق', d: 'فموي/أنبوب' },
-        { t: '٣. السقف', d: 'الزيادة 10 mg/kg/day حسب الاستجابة، والأقصى 40–60 mg/kg/day = ' + num(40 * w, 1) + '–' + num(60 * w, 1) + ' mg/day' }
+        { t: '1. Single dose', d: '10 mg/kg × ' + num(w) + ' kg = ' + num(m10, 1) + ' mg every 12 hours' },
+        iv ? { t: '2. Volume', d: num(m10, 1) + ' ÷ 15 mg/mL = ' + num(m10 / 15, 2) + ' mL over 15 minutes' } : { t: '2. Route', d: 'By mouth/NG tube' },
+        { t: '3. Ceiling', d: 'Increase by 10 mg/kg/day according to response, maximum 40–60 mg/kg/day = ' + num(40 * w, 1) + '–' + num(60 * w, 1) + ' mg/day' }
       ],
       notes: [NOTE],
       refs: [R_LEV]
@@ -2225,19 +2225,19 @@ N.reg({
   run: function (v) {
     var w = +v.wt, mg = (+v.dose) * w;
     var steps = [
-      { t: '١. جرعة التحميل', d: num(+v.dose, 1) + ' mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg' },
-      { t: '٢. الحجم', d: num(mg, 1) + ' ÷ 10 mg/mL = ' + num(mg / 10, 2) + ' mL (100 mg في 10 mL بمحلول ملح)' },
-      { t: '٣. الإعطاء', d: 'تسريب وريدي على 15 دقيقة' }
+      { t: '1. Loading dose', d: num(+v.dose, 1) + ' mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg' },
+      { t: '2. Volume', d: num(mg, 1) + ' ÷ 10 mg/mL = ' + num(mg / 10, 2) + ' mL (100 mg in 10 mL of saline)' },
+      { t: '3. Administration', d: 'IV infusion over 15 minutes' }
     ];
-    var head = 'تحميل: ' + num(mg, 1) + ' mg = ' + num(mg / 10, 2) + ' mL على 15 دقيقة';
+    var head = 'Load: ' + num(mg, 1) + ' mg = ' + num(mg / 10, 2) + ' mL over 15 minutes';
     if (v.maint) {
       var mh = (+v.maint) * w;
-      head += ' — تسريب ' + num(mh, 1) + ' mg/hr = ' + num(mh / 10, 2) + ' mL/hr';
-      steps.push({ t: '٤. التسريب المستمر', d: num(+v.maint, 1) + ' mg/kg/hour × ' + num(w) + ' kg = ' + num(mh, 1) + ' mg/hr ÷ 10 mg/mL = ' + num(mh / 10, 2) + ' mL/hr (500 mg في 50 mL)' });
+      head += ' — infusion ' + num(mh, 1) + ' mg/hr = ' + num(mh / 10, 2) + ' mL/hr';
+      steps.push({ t: '4. Continuous infusion', d: num(+v.maint, 1) + ' mg/kg/hour × ' + num(w) + ' kg = ' + num(mh, 1) + ' mg/hr ÷ 10 mg/mL = ' + num(mh / 10, 2) + ' mL/hr (500 mg in 50 mL)' });
     }
     return {
       head: head, steps: steps,
-      notes: [NOTE, 'التسريب المستمر للنزيف الجراحي فقط حسب المونوجراف؛ للنزيف غير الجراحي مفيش دليل كافي.', 'يتجنب في القصور الكلوي الشديد، وقلل الجرعة في المتوسط.'],
+      notes: [NOTE, 'The continuous infusion is for surgical bleeding only per the monograph; there is not enough evidence for non-surgical bleeding.', 'Avoid in severe renal impairment and reduce the dose in moderate impairment.'],
       refs: [R_TXA]
     };
   }
@@ -2255,13 +2255,13 @@ N.reg({
   run: function (v) {
     var w = +v.wt, mg = 12.5 * w, ml = mg / (+v.conc);
     return {
-      head: '12.5 mg/kg = ' + num(mg, 1) + ' mg (' + num(ml, 2) + ' mL) كل 6 ساعات',
+      head: '12.5 mg/kg = ' + num(mg, 1) + ' mg (' + num(ml, 2) + ' mL) every 6 hours',
       steps: [
-        { t: '١. الجرعة', d: '12.5 mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg' },
-        { t: '٢. الحجم', d: num(mg, 1) + ' ÷ ' + num(+v.conc, 0) + ' mg/mL = ' + num(ml, 2) + ' mL' },
-        { t: '٣. الجدول', d: 'كل 6 ساعات لمدة 4 أيام = ' + num(mg * 4, 1) + ' mg/day، و' + num(mg * 16, 1) + ' mg إجمالي الأربع أيام' }
+        { t: '1. Dose', d: '12.5 mg/kg × ' + num(w) + ' kg = ' + num(mg, 1) + ' mg' },
+        { t: '2. Volume', d: num(mg, 1) + ' ÷ ' + num(+v.conc, 0) + ' mg/mL = ' + num(ml, 2) + ' mL' },
+        { t: '3. Schedule', d: 'Every 6 hours for 4 days = ' + num(mg * 4, 1) + ' mg/day, and ' + num(mg * 16, 1) + ' mg in total over the four days' }
       ],
-      notes: [NOTE, 'الدواعي في الـSmPC: وقاية وعلاج النزف حول البطينات في حديثي الولادة أقل من 1.5 kg، ويُعطى خلال ساعة من الولادة.', 'يوقف لو حصلت حرارة. يحتوي على sodium metabisulphite — خطر حساسية، ويتجنب في الربو المؤكد.'],
+      notes: [NOTE, 'The SmPC indication: prevention and treatment of periventricular haemorrhage in neonates under 1.5 kg, given within an hour of birth.', 'Stop it if fever occurs. It contains sodium metabisulphite, an allergy risk, and is avoided in confirmed asthma.'],
       refs: [R_ETA]
     };
   }
