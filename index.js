@@ -112,12 +112,12 @@ var N = require('./core.js');
 var num = N.num, round = N.round, dg = N.dg;
 
   var REFS = [
-    'Rose BD, Post TW. Clinical Physiology of Acid–Base and Electrolyte Disorders, 5th ed. McGraw-Hill, 2001 — خطوات التفسير وقيم التعويض.',
-    'Winters RW, Engel K, Dell RB. Acid–Base Physiology in Medicine. Cleveland: 1967 — معادلة Winters: PaCO2 المتوقع = 1.5 × HCO3 + 8 (±2).',
-    'Figge J, Jabor A, Kazda A, Fencl V. Anion gap and hypoalbuminemia. Crit Care Med. 1998;26(11):1807–1810 — تصحيح الـAnion gap للألبومين.',
-    'Wrenn K. The delta (Δ) gap: an approach to mixed acid–base disorders. Ann Emerg Med. 1990;19(11):1310–1313 — الـDelta ratio.',
-    'Ranieri VM, Rubenfeld GD, et al. ARDS Definition Task Force. Acute respiratory distress syndrome: the Berlin Definition. JAMA. 2012;307(23):2526–2533 — شرائح P/F ratio.',
-    'West JB. Respiratory Physiology: The Essentials, 10th ed. — معادلة Alveolar gas و A-a gradient.'
+    'Rose BD, Post TW. Clinical Physiology of Acid–Base and Electrolyte Disorders, 5th ed. McGraw-Hill, 2001 — interpretation steps and compensation values.',
+    'Winters RW, Engel K, Dell RB. Acid–Base Physiology in Medicine. Cleveland: 1967 — Winters formula: expected PaCO2 = 1.5 × HCO3 + 8 (±2).',
+    'Figge J, Jabor A, Kazda A, Fencl V. Anion gap and hypoalbuminemia. Crit Care Med. 1998;26(11):1807–1810 — anion gap correction for albumin.',
+    'Wrenn K. The delta (Δ) gap: an approach to mixed acid–base disorders. Ann Emerg Med. 1990;19(11):1310–1313 — the delta ratio.',
+    'Ranieri VM, Rubenfeld GD, et al. ARDS Definition Task Force. Acute respiratory distress syndrome: the Berlin Definition. JAMA. 2012;307(23):2526–2533 — P/F ratio bands.',
+    'West JB. Respiratory Physiology: The Essentials, 10th ed. — alveolar gas equation and A-a gradient.'
   ];
 
   N.reg({
@@ -147,19 +147,19 @@ var num = N.num, round = N.round, dg = N.dg;
     // ---- 0. internal consistency (Henderson–Hasselbalch) ----
     var pHcalc = 6.1 + Math.log10(hco3 / (0.0307 * co2));
     if (Math.abs(pHcalc - pH) > 0.06) {
-      warn = 'الأرقام مش متناسقة: من HCO3 و PaCO2، الـpH المفروض يطلع ' + num(pHcalc, 2) +
-             ' مش ' + num(pH, 2) + '. راجع الأرقام أو خد غازات تانية.';
+      warn = 'The numbers do not fit: from HCO3 and PaCO2 the pH should come out ' + num(pHcalc, 2) +
+             ' not ' + num(pH, 2) + '. Recheck the values or take another blood gas.';
     }
-    steps.push({ t: '١. الـpH', d: 'pH = ' + num(pH, 2) + ' → ' +
-      (pH < 7.35 ? 'acidemia (أقل من 7.35)' : pH > 7.45 ? 'alkalemia (أعلى من 7.45)' : 'في المدى الطبيعي (7.35–7.45)') });
+    steps.push({ t: '1. pH', d: 'pH = ' + num(pH, 2) + ' → ' +
+      (pH < 7.35 ? 'acidemia (below 7.35)' : pH > 7.45 ? 'alkalemia (above 7.45)' : 'within the normal range (7.35–7.45)') });
 
     // ---- 1. the two systems ----
     var co2State = co2 > 45 ? 'high' : co2 < 35 ? 'low' : 'normal';
     var hco3State = hco3 < 22 ? 'low' : hco3 > 26 ? 'high' : 'normal';
-    steps.push({ t: '٢. PaCO2', d: 'PaCO2 = ' + num(co2, 1) + ' mmHg (طبيعي 35–45) → ' +
-      (co2State === 'high' ? 'مرتفع = respiratory acidosis' : co2State === 'low' ? 'منخفض = respiratory alkalosis' : 'طبيعي') });
-    steps.push({ t: '٣. HCO3', d: 'HCO3 = ' + num(hco3, 1) + ' mEq/L (طبيعي 22–26) → ' +
-      (hco3State === 'low' ? 'منخفض = metabolic acidosis' : hco3State === 'high' ? 'مرتفع = metabolic alkalosis' : 'طبيعي') });
+    steps.push({ t: '2. PaCO2', d: 'PaCO2 = ' + num(co2, 1) + ' mmHg (normal 35–45) → ' +
+      (co2State === 'high' ? 'high = respiratory acidosis' : co2State === 'low' ? 'low = respiratory alkalosis' : 'normal') });
+    steps.push({ t: '3. HCO3', d: 'HCO3 = ' + num(hco3, 1) + ' mEq/L (normal 22–26) → ' +
+      (hco3State === 'low' ? 'low = metabolic acidosis' : hco3State === 'high' ? 'high = metabolic alkalosis' : 'normal') });
 
     // ---- 2. primary disorder ----
     var prim = [];
@@ -174,130 +174,130 @@ var num = N.num, round = N.round, dg = N.dg;
 
     // The primary disorder is the side the pH points to; the other side is compensation.
     if (acidemia) {
-      if (has('resp_acid') && has('met_acid')) { kind = 'mixed'; head = 'Acidosis مزدوجة: respiratory + metabolic acidosis'; }
+      if (has('resp_acid') && has('met_acid')) { kind = 'mixed'; head = 'Mixed acidosis: respiratory + metabolic acidosis'; }
       else if (has('met_acid')) { kind = 'met_acid'; head = 'Metabolic acidosis'; }
       else if (has('resp_acid')) { kind = 'resp_acid'; head = 'Respiratory acidosis'; }
-      else { kind = 'odd'; head = 'Acidemia من غير سبب تنفسي أو أيضي واضح — راجع الأرقام'; }
+      else { kind = 'odd'; head = 'Acidemia with no clear respiratory or metabolic cause; recheck the numbers'; }
     } else if (alkalemia) {
-      if (has('resp_alk') && has('met_alk')) { kind = 'mixed'; head = 'Alkalosis مزدوجة: respiratory + metabolic alkalosis'; }
+      if (has('resp_alk') && has('met_alk')) { kind = 'mixed'; head = 'Mixed alkalosis: respiratory + metabolic alkalosis'; }
       else if (has('met_alk')) { kind = 'met_alk'; head = 'Metabolic alkalosis'; }
       else if (has('resp_alk')) { kind = 'resp_alk'; head = 'Respiratory alkalosis'; }
-      else { kind = 'odd'; head = 'Alkalemia من غير سبب تنفسي أو أيضي واضح — راجع الأرقام'; }
+      else { kind = 'odd'; head = 'Alkalemia with no clear respiratory or metabolic cause; recheck the numbers'; }
     } else if (has('resp_acid') && has('met_alk')) {
-      kind = 'resp_acid'; head = 'Respiratory acidosis مع metabolic compensation (مزمن) — أو mixed مع metabolic alkalosis';
+      kind = 'resp_acid'; head = 'Respiratory acidosis with metabolic compensation (chronic), or mixed with metabolic alkalosis';
     } else if (has('resp_alk') && has('met_acid')) {
-      kind = 'resp_alk'; head = 'Respiratory alkalosis مع metabolic compensation (مزمن) — أو mixed مع metabolic acidosis';
+      kind = 'resp_alk'; head = 'Respiratory alkalosis with metabolic compensation (chronic), or mixed with metabolic acidosis';
     } else if (has('met_acid')) {
-      kind = 'met_acid'; head = 'Metabolic acidosis مع تعويض تنفسي كامل (fully compensated)';
+      kind = 'met_acid'; head = 'Metabolic acidosis with full respiratory compensation (fully compensated)';
     } else if (has('met_alk')) {
-      kind = 'met_alk'; head = 'Metabolic alkalosis مع تعويض تنفسي كامل (fully compensated)';
+      kind = 'met_alk'; head = 'Metabolic alkalosis with full respiratory compensation (fully compensated)';
     } else if (has('resp_acid')) {
-      kind = 'resp_acid'; head = 'Respiratory acidosis مع تعويض أيضي كامل (مزمن)';
+      kind = 'resp_acid'; head = 'Respiratory acidosis with full metabolic compensation (chronic)';
     } else if (has('resp_alk')) {
-      kind = 'resp_alk'; head = 'Respiratory alkalosis مع تعويض أيضي كامل (مزمن)';
+      kind = 'resp_alk'; head = 'Respiratory alkalosis with full metabolic compensation (chronic)';
     } else {
-      kind = 'normal'; head = 'غازات الدم طبيعية (normal ABG)';
+      kind = 'normal'; head = 'Normal blood gas (normal ABG)';
     }
-    steps.push({ t: '٤. الاضطراب الأولي', d: head });
+    steps.push({ t: '4. Primary disorder', d: head });
 
     // ---- 3. compensation ----
     var comp = null;
     if (kind === 'met_acid') {
       var expCo2 = 1.5 * hco3 + 8;
-      comp = band(expCo2, 2, co2, 'PaCO2', 'mmHg', 'أقل', 'أعلى');
-      steps.push({ t: '٥. التعويض التنفسي (Winters)',
-        d: 'PaCO2 المتوقع = 1.5 × ' + num(hco3, 1) + ' + 8 = ' + num(expCo2, 1) + ' ± 2 → ' + dg(num(expCo2 - 2, 1), num(expCo2 + 2, 1)) +
-           ' mmHg. المقاس = ' + num(co2, 1) + ' → ' + comp.text });
+      comp = band(expCo2, 2, co2, 'PaCO2', 'mmHg', 'below', 'above');
+      steps.push({ t: '5. Respiratory compensation (Winters)',
+        d: 'Expected PaCO2 = 1.5 × ' + num(hco3, 1) + ' + 8 = ' + num(expCo2, 1) + ' ± 2 → ' + dg(num(expCo2 - 2, 1), num(expCo2 + 2, 1)) +
+           ' mmHg. Measured = ' + num(co2, 1) + ' → ' + comp.text });
     } else if (kind === 'met_alk') {
       var expCo2b = 0.7 * hco3 + 21;
-      comp = band(expCo2b, 2, co2, 'PaCO2', 'mmHg', 'أقل', 'أعلى');
-      steps.push({ t: '٥. التعويض التنفسي (metabolic alkalosis)',
-        d: 'PaCO2 المتوقع = 0.7 × ' + num(hco3, 1) + ' + 21 = ' + num(expCo2b, 1) + ' ± 2 → ' + dg(num(expCo2b - 2, 1), num(expCo2b + 2, 1)) +
-           ' mmHg. المقاس = ' + num(co2, 1) + ' → ' + comp.text });
+      comp = band(expCo2b, 2, co2, 'PaCO2', 'mmHg', 'below', 'above');
+      steps.push({ t: '5. Respiratory compensation (metabolic alkalosis)',
+        d: 'Expected PaCO2 = 0.7 × ' + num(hco3, 1) + ' + 21 = ' + num(expCo2b, 1) + ' ± 2 → ' + dg(num(expCo2b - 2, 1), num(expCo2b + 2, 1)) +
+           ' mmHg. Measured = ' + num(co2, 1) + ' → ' + comp.text });
     } else if (kind === 'resp_acid' || kind === 'resp_alk') {
       var dP = kind === 'resp_acid' ? (co2 - 40) : (40 - co2);
       var sgn = kind === 'resp_acid' ? 1 : -1;
       var hAc = 24 + sgn * 0.1 * dP, hCh = 24 + sgn * 0.35 * dP;
       var dA = Math.abs(hco3 - hAc), dC = Math.abs(hco3 - hCh);
       var which, extra = '';
-      if (dA <= 2 && dC <= 2) which = 'يناسب الحاد والمزمن';
-      else if (dA < dC) which = 'أقرب للحاد (acute)';
-      else which = 'أقرب للمزمن (chronic)';
-      if (hco3 < Math.min(hAc, hCh) - 2) extra = ' وده أقل من الاتنين → في metabolic acidosis إضافي';
-      if (hco3 > Math.max(hAc, hCh) + 2) extra = ' وده أعلى من الاتنين → في metabolic alkalosis إضافي';
+      if (dA <= 2 && dC <= 2) which = 'fits both acute and chronic';
+      else if (dA < dC) which = 'closer to acute';
+      else which = 'closer to chronic';
+      if (hco3 < Math.min(hAc, hCh) - 2) extra = ' and that is below both, so there is an additional metabolic acidosis';
+      if (hco3 > Math.max(hAc, hCh) + 2) extra = ' and that is above both, so there is an additional metabolic alkalosis';
       comp = { state: extra ? 'mixed' : (dA < dC ? 'acute' : 'chronic'), text: which + extra };
-      steps.push({ t: '٥. التعويض الأيضي',
-        d: 'HCO3 المتوقع حاد = 24 ' + (sgn > 0 ? '+' : '−') + ' 0.1 × ' + num(dP, 1) + ' = ' + num(hAc, 1) + '، ومزمن = 24 ' +
-           (sgn > 0 ? '+' : '−') + ' 0.35 × ' + num(dP, 1) + ' = ' + num(hCh, 1) + ' (±2). المقاس = ' + num(hco3, 1) + ' → ' + which + extra });
+      steps.push({ t: '5. Metabolic compensation',
+        d: 'Expected HCO3, acute = 24 ' + (sgn > 0 ? '+' : '−') + ' 0.1 × ' + num(dP, 1) + ' = ' + num(hAc, 1) + ', and chronic = 24 ' +
+           (sgn > 0 ? '+' : '−') + ' 0.35 × ' + num(dP, 1) + ' = ' + num(hCh, 1) + ' (±2). Measured = ' + num(hco3, 1) + ' → ' + which + extra });
     }
 
     // ---- 4. anion gap ----
     var ag = null, agc = null;
     if (v.na !== undefined && v.na !== '' && v.cl !== undefined && v.cl !== '') {
       ag = (+v.na) - ((+v.cl) + hco3);
-      var line = 'AG = Na − (Cl + HCO3) = ' + num(+v.na, 0) + ' − (' + num(+v.cl, 0) + ' + ' + num(hco3, 1) + ') = ' + num(ag, 1) + ' mEq/L (طبيعي 8–12)';
+      var line = 'AG = Na − (Cl + HCO3) = ' + num(+v.na, 0) + ' − (' + num(+v.cl, 0) + ' + ' + num(hco3, 1) + ') = ' + num(ag, 1) + ' mEq/L (normal 8–12)';
       if (v.albumin !== undefined && v.albumin !== '') {
         agc = ag + 2.5 * (4.0 - (+v.albumin));
-        line += '. مصحّح للألبومين: ' + num(ag, 1) + ' + 2.5 × (4.0 − ' + num(+v.albumin, 1) + ') = ' + num(agc, 1) + ' mEq/L';
+        line += '. Corrected for albumin: ' + num(ag, 1) + ' + 2.5 × (4.0 − ' + num(+v.albumin, 1) + ') = ' + num(agc, 1) + ' mEq/L';
       }
-      steps.push({ t: '٦. Anion gap', d: line });
+      steps.push({ t: '6. Anion gap', d: line });
 
       var agUse = agc !== null ? agc : ag;
       if (kind === 'met_acid' || has('met_acid')) {
-        steps.push({ t: '٧. نوع الـmetabolic acidosis',
-          d: agUse > 12 ? 'Anion gap مرتفع (high-AG) = acidosis من أحماض متراكمة (ketoacidosis، lactic، renal failure، سموم).'
-                        : 'Anion gap طبيعي (normal-AG) = acidosis من فقد بيكربونات أو زيادة كلوريد (hyperchloremic).' });
+        steps.push({ t: '7. Type of metabolic acidosis',
+          d: agUse > 12 ? 'High anion gap (high-AG) = acidosis from accumulated acids (ketoacidosis, lactic, renal failure, toxins).'
+                        : 'Normal anion gap (normal-AG) = acidosis from bicarbonate loss or chloride excess (hyperchloremic).' });
       }
       if (agUse > 12 && hco3 < 24) {
         var dr = (agUse - 12) / (24 - hco3);
-        var drText = dr < 1 ? 'أقل من 1 → في metabolic acidosis عالي الـAG مع metabolic alkalosis أو acidosis hyperchloremic كمان'
-                   : dr <= 2 ? 'بين 1 و2 → metabolic acidosis عالي الـAG لوحده'
-                   : 'أكبر من 2 → metabolic acidosis عالي الـAG مع metabolic alkalosis (أو respiratory acidosis مزمن)';
-        steps.push({ t: '٨. Delta ratio',
+        var drText = dr < 1 ? 'Below 1 → high-AG metabolic acidosis together with a metabolic alkalosis or an added hyperchloremic acidosis'
+                   : dr <= 2 ? 'Between 1 and 2 → high-AG metabolic acidosis alone'
+                   : 'Above 2 → high-AG metabolic acidosis with a metabolic alkalosis (or chronic respiratory acidosis)';
+        steps.push({ t: '8. Delta ratio',
           d: 'Delta ratio = (' + num(agUse, 1) + ' − 12) ÷ (24 − ' + num(hco3, 1) + ') = ' + num(dr, 2) + ' → ' + drText });
         var dgap = (agUse - 12) - (24 - hco3);
-        steps.push({ t: '٨ب. Delta gap',
+        steps.push({ t: '8b. Delta gap',
           d: 'Delta gap = (AG − 12) − (24 − HCO3) = (' + num(agUse, 1) + ' − 12) − (24 − ' + num(hco3, 1) + ') = ' + num(dgap, 1) + ' → ' +
-             (dgap > 6 ? 'أكبر من +6: في metabolic alkalosis إضافي'
-              : dgap < -6 ? 'أقل من −6: في normal-AG metabolic acidosis إضافي'
-              : 'بين −6 و+6: مفيش اضطراب أيضي إضافي واضح') });
+             (dgap > 6 ? 'Above +6: an additional metabolic alkalosis'
+              : dgap < -6 ? 'Below −6: an additional normal-AG metabolic acidosis'
+              : 'Between −6 and +6: no clear additional metabolic disorder') });
       }
     } else {
-      notes.push('لو دخّلت Na و Cl هيطلع الـAnion gap وتصحيحه بالألبومين والـDelta ratio.');
+      notes.push('If you enter Na and Cl, the anion gap, its albumin correction and the delta ratio are calculated.');
     }
 
     // ---- 5. oxygenation ----
     if (v.pao2 !== undefined && v.pao2 !== '') {
       var pao2 = +v.pao2, fio2 = (v.fio2 !== undefined && v.fio2 !== '') ? +v.fio2 : 21;
       var pf = pao2 / (fio2 / 100);
-      var pfText = pf > 400 ? 'طبيعي' : pf > 300 ? 'نقص بسيط (mild impairment)' : pf > 200 ? 'mild ARDS (200–300)' : pf > 100 ? 'moderate ARDS (100–200)' : 'severe ARDS (أقل من 100)';
+      var pfText = pf > 400 ? 'normal' : pf > 300 ? 'mild impairment' : pf > 200 ? 'mild ARDS (200–300)' : pf > 100 ? 'moderate ARDS (100–200)' : 'severe ARDS (below 100)';
       var oxy = 'P/F = ' + num(pao2, 0) + ' ÷ ' + num(fio2 / 100, 2) + ' = ' + num(pf, 0) + ' → ' + pfText;
       var paO2alv = (fio2 / 100) * (760 - 47) - (co2 / 0.8);
       var aa = paO2alv - pao2;
-      oxy += '. A-a gradient = ' + num(paO2alv, 1) + ' − ' + num(pao2, 0) + ' = ' + num(aa, 0) + ' mmHg (طبيعي أقل من 15–20 في الشاب؛ القاعدة التقريبية: (العمر ÷ 4) + 4)';
-      steps.push({ t: '٩. الأكسجة', d: oxy });
-      notes.push('الـA-a gradient محسوب على ضغط جوي 760 mmHg (مستوى البحر) و RQ = 0.8. على ارتفاع أعلى الرقم بيقل.');
+      oxy += '. A-a gradient = ' + num(paO2alv, 1) + ' − ' + num(pao2, 0) + ' = ' + num(aa, 0) + ' mmHg (normal below 15–20 in a young adult; rough rule: (age ÷ 4) + 4)';
+      steps.push({ t: '9. Oxygenation', d: oxy });
+      notes.push('The A-a gradient is calculated at 760 mmHg atmospheric pressure (sea level) with RQ = 0.8. At higher altitude the value is lower.');
     }
     if (v.sao2 !== undefined && v.sao2 !== '') {
-      steps.push({ t: '١٠. التشبع', d: 'SaO2 = ' + num(+v.sao2, 0) + '%' });
+      steps.push({ t: '10. Saturation', d: 'SaO2 = ' + num(+v.sao2, 0) + '%' });
     }
 
     // ---- 6. final compensation verdict ----
     var verdict = '';
     if (kind === 'met_acid' || kind === 'met_alk') {
-      if (comp.state === 'ok') verdict = 'التعويض التنفسي مطابق للمتوقع → fully compensated';
-      else if (comp.state === 'low') verdict = 'التعويض التنفسي زيادة عن المطلوب → partially compensated (أو respiratory alkalosis إضافي)';
-      else if (comp.state === 'high') verdict = 'التعويض التنفسي أقل من المطلوب → partially compensated (أو respiratory acidosis إضافي)';
+      if (comp.state === 'ok') verdict = 'Respiratory compensation matches the expected value → fully compensated';
+      else if (comp.state === 'low') verdict = 'Respiratory compensation exceeds what is needed → partially compensated (or an added respiratory alkalosis)';
+      else if (comp.state === 'high') verdict = 'Respiratory compensation is less than needed → partially compensated (or an added respiratory acidosis)';
     } else if (kind === 'resp_acid' || kind === 'resp_alk') {
-      if (comp.state === 'acute') verdict = 'التعويض الأيضي ضعيف → acute (uncompensated)';
-      else if (comp.state === 'chronic') verdict = 'التعويض الأيضي كامل → chronic (fully compensated)';
-      else if (comp.state === 'mixed') verdict = 'في اضطراب أيضي إضافي → mixed disorder';
+      if (comp.state === 'acute') verdict = 'Metabolic compensation is weak → acute (uncompensated)';
+      else if (comp.state === 'chronic') verdict = 'Metabolic compensation is complete → chronic (fully compensated)';
+      else if (comp.state === 'mixed') verdict = 'There is an additional metabolic disorder → mixed disorder';
     } else if (kind === 'mixed') {
-      verdict = 'الـpH والأرقام بتقول أكتر من اضطراب واحد → mixed disorder، راجع الخطوات';
+      verdict = 'The pH and the numbers point to more than one disorder → mixed disorder; review the steps';
     } else if (kind === 'normal') {
-      verdict = 'مفيش اضطراب واضح في الأرقام';
+      verdict = 'No clear disorder in these numbers';
     } else {
-      verdict = 'الأرقام مش متناسقة مع اضطراب معروف — راجعها';
+      verdict = 'The numbers do not fit any known disorder; recheck them';
     }
 
     return {
@@ -313,9 +313,9 @@ var num = N.num, round = N.round, dg = N.dg;
   // compare a measured value against an expected band
   function band(exp, tol, actual, label, unit, lowWord, highWord) {
     var lo = exp - tol, hi = exp + tol;
-    if (actual >= lo && actual <= hi) return { state: 'ok', text: 'مطابق للمتوقع → fully compensated' };
-    if (actual < lo) return { state: 'low', text: 'أقل من المتوقع → partially compensated (أو respiratory alkalosis إضافي)' };
-    return { state: 'high', text: 'أعلى من المتوقع → partially compensated (أو respiratory acidosis إضافي)' };
+    if (actual >= lo && actual <= hi) return { state: 'ok', text: 'matches the expected value → fully compensated' };
+    if (actual < lo) return { state: 'low', text: 'below the expected value → partially compensated (or an added respiratory alkalosis)' };
+    return { state: 'high', text: 'above the expected value → partially compensated (or an added respiratory acidosis)' };
   }
 
 module.exports = N;
@@ -1893,8 +1893,8 @@ __mods["neo_resp"] = function(module, exports, require) {
 var N = require('./core.js');
 var num = N.num;
 
-var R_PALICC = 'Khemani RG, Smith LS, Zimmerman JJ, Erickson S; PALICC Group. Pediatric acute respiratory distress syndrome: definition, incidence, and epidemiology. Pediatr Crit Care Med. 2015;16(5 Suppl 1):S23–S40 — تعريف OI و OSI.';
-var R_MECH = 'West JB. Respiratory Physiology: The Essentials, 10th ed. Wolters Kluwer — متوسط ضغط مجرى الهواء من إعدادات الفنتليتور.';
+var R_PALICC = 'Khemani RG, Smith LS, Zimmerman JJ, Erickson S; PALICC Group. Pediatric acute respiratory distress syndrome: definition, incidence, and epidemiology. Pediatr Crit Care Med. 2015;16(5 Suppl 1):S23–S40 — definition of OI and OSI.';
+var R_MECH = 'West JB. Respiratory Physiology: The Essentials, 10th ed. Wolters Kluwer — mean airway pressure from ventilator settings.';
 
 N.reg({
   id: 'oi', group: 'tubes',
@@ -1910,39 +1910,39 @@ N.reg({
   run: function (v) {
     var oi = ((+v.map) * (+v.fio2) * 100) / (+v.pao2);
     var steps = [
-      { t: '١. الحساب', d: 'OI = (MAP × FiO2 × 100) ÷ PaO2 = (' + num(+v.map, 1) + ' × ' + num(+v.fio2, 0) + ' × 100) ÷ ' + num(+v.pao2, 0) + ' = ' + num(oi, 1) },
-      { t: '٢. القراءة', d: oi < 5 ? 'أقل من 5 → مرض خفيف' : oi < 15 ? '5–15 → متوسط' : oi < 25 ? '15–25 → شديد' : 'أكبر من 25 → شديد جداً (فكر في ECMO حسب البروتوكول)' }
+      { t: '1. Calculation', d: 'OI = (MAP × FiO2 × 100) ÷ PaO2 = (' + num(+v.map, 1) + ' × ' + num(+v.fio2, 0) + ' × 100) ÷ ' + num(+v.pao2, 0) + ' = ' + num(oi, 1) },
+      { t: '2. Reading', d: oi < 5 ? 'under 5 → mild disease' : oi < 15 ? '5–15 → moderate' : oi < 25 ? '15–25 → severe' : 'over 25 → very severe (consider ECMO per protocol)' }
     ];
     var head = 'OI = ' + num(oi, 1);
     if (v.spo2) {
       var osi = ((+v.map) * (+v.fio2) * 100) / (+v.spo2);
       head += ' — OSI = ' + num(osi, 1);
-      steps.push({ t: '٣. OSI', d: '(MAP × FiO2 × 100) ÷ SpO2 = ' + num(osi, 1) + ' (بيتسخدم بدل OI لو مفيش PaO2)' });
+      steps.push({ t: '3. OSI', d: '(MAP × FiO2 × 100) ÷ SpO2 = ' + num(osi, 1) + ' (used instead of OI when there is no PaO2)' });
     }
-    return { head: head, steps: steps, notes: ['الـOI بيتحسب على MAP من الفنتليتور، فلو الطفل على CPAP أو هوا مفيش OI معنى.'], refs: [R_PALICC] };
+    return { head: head, steps: steps, notes: ['OI is calculated from the ventilator MAP, so if the infant is on CPAP or room air there is no meaningful OI.'], refs: [R_PALICC] };
   }
 });
 
 N.reg({
   id: 'map_vent', group: 'tubes',
   title: 'Mean airway pressure',
-  sub: 'من إعدادات الفنتليتور',
+  sub: 'from the ventilator settings',
   refs: [R_MECH],
   fields: [
     { key: 'pip', label: 'PIP', unit: 'cmH2O', type: 'num', min: 5, max: 60, req: true },
     { key: 'peep', label: 'PEEP', unit: 'cmH2O', type: 'num', min: 0, max: 20, req: true },
-    { key: 'ti', label: 'Inspiratory time Ti', unit: 'ثانية', type: 'num', min: 0.1, max: 3, req: true },
-    { key: 'te', label: 'Expiratory time Te', unit: 'ثانية', type: 'num', min: 0.1, max: 5, req: true }
+    { key: 'ti', label: 'Inspiratory time Ti', unit: 'seconds', type: 'num', min: 0.1, max: 3, req: true },
+    { key: 'te', label: 'Expiratory time Te', unit: 'seconds', type: 'num', min: 0.1, max: 5, req: true }
   ],
   run: function (v) {
     var map = ((+v.pip) * (+v.ti) + (+v.peep) * (+v.te)) / ((+v.ti) + (+v.te));
     return {
       head: 'MAP = ' + num(map, 1) + ' cmH2O',
       steps: [
-        { t: '١. المعادلة', d: 'MAP = (PIP × Ti + PEEP × Te) ÷ (Ti + Te)' },
-        { t: '٢. بالأرقام', d: '(' + num(+v.pip, 0) + ' × ' + num(+v.ti, 2) + ' + ' + num(+v.peep, 0) + ' × ' + num(+v.te, 2) + ') ÷ (' + num(+v.ti, 2) + ' + ' + num(+v.te, 2) + ') = ' + num(map, 1) + ' cmH2O' }
+        { t: '1. Formula', d: 'MAP = (PIP × Ti + PEEP × Te) ÷ (Ti + Te)' },
+        { t: '2. With the numbers', d: '(' + num(+v.pip, 0) + ' × ' + num(+v.ti, 2) + ' + ' + num(+v.peep, 0) + ' × ' + num(+v.te, 2) + ') ÷ (' + num(+v.ti, 2) + ' + ' + num(+v.te, 2) + ') = ' + num(map, 1) + ' cmH2O' }
       ],
-      notes: ['التقريب ده على منحنى مربع؛ أجهزة كتير بتعرض MAP مقاس مباشرة وهو الأدق. لو الجهاز بيعرضه، استخدمه.'],
+      notes: ['This estimate assumes a square waveform; many ventilators display a measured MAP, which is more accurate. If the device shows it, use that.'],
       refs: [R_MECH]
     };
   }
@@ -2467,7 +2467,7 @@ __mods["neo_gluc2"] = function(module, exports, require) {
 'use strict';
 var N = require('./core.js');
 var num = N.num;
-var R_PES = 'Thornton PS, Stanley CA, De Leon DD, et al. Pediatric Endocrine Society recommendations for persistent hypoglycemia in neonates, infants and children. J Pediatr. 2015;167(2):238–245 — 2 mL/kg من D10 (200 mg/kg جلوكوز) كجرعة أولى.';
+var R_PES = 'Thornton PS, Stanley CA, De Leon DD, et al. Pediatric Endocrine Society recommendations for persistent hypoglycemia in neonates, infants and children. J Pediatr. 2015;167(2):238–245 — 2 mL/kg of D10 (200 mg/kg glucose) as the first dose.';
 
 N.reg({
   id: 'neo_gluc_mix', group: 'neo',
@@ -2482,14 +2482,14 @@ N.reg({
     var w = +v.wt, stock = String(v.stock).indexOf('D50') >= 0 ? 50 : 25;
     var target = 10, vol = 2 * w, stockMl = vol * target / stock, water = vol - stockMl;
     return {
-      head: 'اعمل ' + num(vol, 1) + ' mL من D10: ' + num(stockMl, 2) + ' mL من D' + stock + ' + ' + num(water, 2) + ' mL ماء معقم للحقن',
+      head: 'Make ' + num(vol, 1) + ' mL of D10: ' + num(stockMl, 2) + ' mL of D' + stock + ' + ' + num(water, 2) + ' mL sterile water for injection',
       steps: [
-        { t: '١. الحجم المطلوب', d: '2 mL/kg × ' + num(w) + ' kg = ' + num(vol, 1) + ' mL من D10 (يعني ' + num(0.2 * w, 2) + ' g جلوكوز)' },
-        { t: '٢. حجم الـD' + stock, d: num(vol, 1) + ' × 10 ÷ ' + stock + ' = ' + num(stockMl, 2) + ' mL' },
-        { t: '٣. الماء', d: num(vol, 1) + ' − ' + num(stockMl, 2) + ' = ' + num(water, 2) + ' mL ماء معقم للحقن (أو D5)' },
-        { t: '٤. الإعطاء', d: 'وريدي ببطء، وبعدها تسريب مستمر وإعادة قياس السكر بعد 20–30 دقيقة' }
+        { t: '1. Volume needed', d: '2 mL/kg × ' + num(w) + ' kg = ' + num(vol, 1) + ' mL of D10 (that is ' + num(0.2 * w, 2) + ' g of glucose)' },
+        { t: '2. Volume of D' + stock, d: num(vol, 1) + ' × 10 ÷ ' + stock + ' = ' + num(stockMl, 2) + ' mL' },
+        { t: '3. Water', d: num(vol, 1) + ' − ' + num(stockMl, 2) + ' = ' + num(water, 2) + ' mL sterile water for injection (or D5)' },
+        { t: '4. Administration', d: 'Slow IV push, then a continuous infusion and recheck the glucose after 20–30 minutes' }
       ],
-      notes: ['الأفضل D10 جاهز من الشركة — الخلط في الوحدة بيزوّد خطر التلوث والخطأ الحسابي.', 'لو محتاج تركيز أعلى من 12.5% في وريد طرفي: ممنوع — يحتاج وريد مركزي.'],
+      notes: ['Ready-made D10 from the manufacturer is preferred; mixing on the unit adds contamination and calculation error risk.', 'If a concentration above 12.5% is needed peripherally: not allowed, it requires a central line.'],
       refs: [R_PES]
     };
   }
@@ -2504,14 +2504,14 @@ N.reg({
   run: function (v) {
     var w = +v.wt, ml = 0.8 * w, ml10 = 2 * w;
     return {
-      head: num(ml, 2) + ' mL من D25% = 200 mg/kg (تساوي ' + num(ml10, 1) + ' mL من D10)',
+      head: num(ml, 2) + ' mL of D25% = 200 mg/kg (equal to ' + num(ml10, 1) + ' mL of D10)',
       steps: [
-        { t: '١. الجلوكوز المطلوب', d: '0.2 g/kg × ' + num(w) + ' kg = ' + num(0.2 * w, 2) + ' g' },
-        { t: '٢. لو عندك D25%', d: num(0.2 * w, 2) + ' g ÷ 0.25 g/mL = ' + num(ml, 2) + ' mL' },
-        { t: '٣. لو عندك D10%', d: num(0.2 * w, 2) + ' g ÷ 0.1 g/mL = ' + num(ml10, 1) + ' mL — وده المفضّل' },
-        { t: '٤. التحذير', d: 'D25% تركيز عالي: ممنوع في وريد طرفي، وممنوع الدفع السريع — Noزم تخفيف لـD10 إلا لو البروتوكول بيسمح بغير كده' }
+        { t: '1. Glucose needed', d: '0.2 g/kg × ' + num(w) + ' kg = ' + num(0.2 * w, 2) + ' g' },
+        { t: '2. If you have D25%', d: num(0.2 * w, 2) + ' g ÷ 0.25 g/mL = ' + num(ml, 2) + ' mL' },
+        { t: '3. If you have D10%', d: num(0.2 * w, 2) + ' g ÷ 0.1 g/mL = ' + num(ml10, 1) + ' mL — this is the preferred route' },
+        { t: '4. Warning', d: 'D25% is a high concentration: not allowed peripherally and not allowed as a rapid push; it must be diluted to D10 unless your protocol says otherwise' }
       ],
-      notes: ['المرجع بيوصي بـ2 mL/kg من D10 كجرعة أولى. استخدام D25 مباشرة مش هو التوصية الأصلية — الحاسبة دي بس للحساب لو D10 مش متاح.', 'التركيزات فوق 12.5% في وريد طرفي بتسبب phlebitis ونخر.'],
+      notes: ['The reference recommends 2 mL/kg of D10 as the first dose. Using D25 directly is not the original recommendation; this calculator only covers the arithmetic for when D10 is unavailable.', 'Concentrations above 12.5% given peripherally cause phlebitis and necrosis.'],
       refs: [R_PES]
     };
   }
