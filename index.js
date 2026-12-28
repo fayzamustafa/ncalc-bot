@@ -327,11 +327,11 @@ __mods["fluids"] = function(module, exports, require) {
 var N = require('./core.js');
 var num = N.num, dg = N.dg;
 
-var R_HS = 'Holliday MA, Segar WE. The maintenance need for water in parenteral fluid therapy. Pediatrics. 1957;19(5):823–832 — قاعدة 100/50/20 و 4/2/1.';
-var R_WHO = 'WHO. The Treatment of Diarrhoea: A Manual for Physicians and Other Senior Health Workers, 4th ed. Geneva: WHO; 2005 — حساب عجز السوائل بنسبة الجفاف.';
-var R_KIDIGO = 'KDIGO. Clinical Practice Guideline for Acute Kidney Injury. Kidney Int Suppl. 2012;2:1–138 — حد الـoliguria: أقل من 0.5 mL/kg/h لمدة 6 ساعات.';
-var R_GAT = 'Gatford JD, Phillips N. Nursing Calculations, 9th ed. Elsevier — معادلات التنقيط ومعدل الساعة.';
-var R_GOM = 'Gomella TL, et al. Neonatology: Management, Procedures, On-Call Problems, Diseases, and Drugs, 8th ed. McGraw-Hill — حساب GIR وDextrose dilution.';
+var R_HS = 'Holliday MA, Segar WE. The maintenance need for water in parenteral fluid therapy. Pediatrics. 1957;19(5):823–832 — the 100/50/20 and 4/2/1 rules.';
+var R_WHO = 'WHO. The Treatment of Diarrhoea: A Manual for Physicians and Other Senior Health Workers, 4th ed. Geneva: WHO; 2005 — calculating fluid deficit from the dehydration percentage.';
+var R_KIDIGO = 'KDIGO. Clinical Practice Guideline for Acute Kidney Injury. Kidney Int Suppl. 2012;2:1–138 — oliguria threshold: below 0.5 mL/kg/h for 6 hours.';
+var R_GAT = 'Gatford JD, Phillips N. Nursing Calculations, 9th ed. Elsevier — drip-rate and hourly-rate formulas.';
+var R_GOM = 'Gomella TL, et al. Neonatology: Management, Procedures, On-Call Problems, Diseases, and Drugs, 8th ed. McGraw-Hill — GIR and dextrose dilution.';
 
 N.reg({
   id: 'maint', group: 'fluids',
@@ -342,16 +342,16 @@ N.reg({
   run: function (v) {
     var w = +v.wt, mlDay = 0, parts = [];
     if (w <= 10) { mlDay = w * 100; parts.push(num(w) + ' kg × 100 = ' + num(w * 100)); }
-    else if (w <= 20) { mlDay = 1000 + (w - 10) * 50; parts.push('أول 10 kg × 100 = 1000'); parts.push('الـ' + num(w - 10) + ' kg الباقيين × 50 = ' + num((w - 10) * 50)); }
-    else { mlDay = 1500 + (w - 20) * 20; parts.push('أول 10 kg × 100 = 1000'); parts.push('تاني 10 kg × 50 = 500'); parts.push('الـ' + num(w - 20) + ' kg الباقيين × 20 = ' + num((w - 20) * 20)); }
+    else if (w <= 20) { mlDay = 1000 + (w - 10) * 50; parts.push('first 10 kg × 100 = 1000'); parts.push('remaining ' + num(w - 10) + ' kg × 50 = ' + num((w - 10) * 50)); }
+    else { mlDay = 1500 + (w - 20) * 20; parts.push('first 10 kg × 100 = 1000'); parts.push('next 10 kg × 50 = 500'); parts.push('remaining ' + num(w - 20) + ' kg × 20 = ' + num((w - 20) * 20)); }
     var mlHr = w <= 10 ? w * 4 : w <= 20 ? 40 + (w - 10) * 2 : 60 + (w - 20) * 1;
     return {
       head: 'Maintenance = ' + num(mlHr, 1) + ' mL/hr (' + num(mlDay, 0) + ' mL/day)',
       steps: [
-        { t: '١. اليومي (100/50/20)', d: parts.join(' + ') + ' = ' + num(mlDay, 0) + ' mL/day' },
-        { t: '٢. بالساعة (4/2/1)', d: (w <= 10 ? num(w) + ' × 4' : w <= 20 ? '40 + ' + num(w - 10) + ' × 2' : '60 + ' + num(w - 20) + ' × 1') + ' = ' + num(mlHr, 1) + ' mL/hr' }
+        { t: '1. Daily (100/50/20)', d: parts.join(' + ') + ' = ' + num(mlDay, 0) + ' mL/day' },
+        { t: '2. Hourly (4/2/1)', d: (w <= 10 ? num(w) + ' × 4' : w <= 20 ? '40 + ' + num(w - 10) + ' × 2' : '60 + ' + num(w - 20) + ' × 1') + ' = ' + num(mlHr, 1) + ' mL/hr' }
       ],
-      notes: ['في حديثي الولادة أول أيام الحياة السوائل بتتحدد باليوم بعد الولادة والوزن والبروتوكول، مش بالقاعدة دي. خد الرقم من بروتوكول الحضانة.'],
+      notes: ['In the first days of life neonatal fluids are set by day of life, weight and protocol, not by this rule. Take the number from the nursery protocol.'],
       refs: [R_HS]
     };
   }
@@ -365,21 +365,21 @@ N.reg({
   fields: [
     { key: 'wt', label: 'Weight', unit: 'kg', type: 'num', min: 0.3, max: 200, req: true },
     { key: 'pct', label: 'Dehydration %', unit: '%', type: 'num', min: 1, max: 20, req: true },
-    { key: 'hrs', label: 'Replacement period', unit: 'ساعة', type: 'num', min: 1, max: 72, req: false }
+    { key: 'hrs', label: 'Replacement period', unit: 'hours', type: 'num', min: 1, max: 72, req: false }
   ],
   run: function (v) {
     var w = +v.wt, p = +v.pct;
     var ml = p * w * 10;
-    var steps = [{ t: '١. العجز', d: 'Deficit = ' + num(p) + '% × ' + num(w) + ' kg × 10 = ' + num(ml, 0) + ' mL' }];
+    var steps = [{ t: '1. Deficit', d: 'Deficit = ' + num(p) + '% × ' + num(w) + ' kg × 10 = ' + num(ml, 0) + ' mL' }];
     var head = 'Deficit = ' + num(ml, 0) + ' mL';
     if (v.hrs) {
       var rate = ml / (+v.hrs);
-      head += '، يتعوّض على ' + num(+v.hrs) + ' ساعة = ' + num(rate, 1) + ' mL/hr';
-      steps.push({ t: '٢. معدل التعويض', d: num(ml, 0) + ' mL ÷ ' + num(+v.hrs) + ' h = ' + num(rate, 1) + ' mL/hr (من غير سوائل الصيانة)' });
+      head += ', replaced over ' + num(+v.hrs) + ' hours = ' + num(rate, 1) + ' mL/hr';
+      steps.push({ t: '2. Replacement rate', d: num(ml, 0) + ' mL ÷ ' + num(+v.hrs) + ' h = ' + num(rate, 1) + ' mL/hr (excluding maintenance fluid)' });
     }
     return {
       head: head, steps: steps,
-      notes: ['العجز لوحده؛ سوائل الصيانة بتتحسب لوحدها وتتجمع عليها. الصدمة بتتعالج bolus مش بالحساب ده.'],
+      notes: ['Deficit alone; maintenance is calculated separately and added to it. Shock is treated with a bolus, not with this arithmetic.'],
       refs: [R_WHO]
     };
   }
@@ -397,12 +397,12 @@ N.reg({
   ],
   run: function (v) {
     var r = (+v.vol) / ((+v.wt) * (+v.hrs));
-    var txt = r < 0.5 ? 'أقل من 0.5 → oliguria حسب KDIGO (لو مستمر 6 ساعات)' : r < 1 ? 'بين 0.5 و1' : 'أكبر من 1 → مناسب للبالغين';
+    var txt = r < 0.5 ? 'below 0.5 → oliguria by KDIGO (if it persists 6 hours)' : r < 1 ? 'between 0.5 and 1' : 'above 1 → adequate for adults';
     return {
       head: 'UOP = ' + num(r, 2) + ' mL/kg/hr',
       verdict: txt,
-      steps: [{ t: '١. الحساب', d: 'UOP = ' + num(+v.vol, 0) + ' mL ÷ (' + num(+v.wt) + ' kg × ' + num(+v.hrs) + ' h) = ' + num(r, 2) + ' mL/kg/hr' }],
-      notes: ['الحد الطبيعي بيختلف مع العمر: حديثي الولادة أول يوم أقل من 1 mL/kg/hr وارد، وبعد كده 1–3. بروتوكول الحضانة هو المرجع.'],
+      steps: [{ t: '1. Calculation', d: 'UOP = ' + num(+v.vol, 0) + ' mL ÷ (' + num(+v.wt) + ' kg × ' + num(+v.hrs) + ' h) = ' + num(r, 2) + ' mL/kg/hr' }],
+      notes: ['The normal range varies with age: under 1 mL/kg/hr is possible on the first day of life, then 1–3. The nursery protocol is the reference.'],
       refs: [R_KIDIGO]
     };
   }
@@ -415,7 +415,7 @@ N.reg({
   refs: [R_GAT],
   fields: [
     { key: 'vol', label: 'Volume', unit: 'mL', type: 'num', min: 1, max: 10000, req: true },
-    { key: 'hrs', label: 'Duration', unit: 'ساعة', type: 'num', min: 0.1, max: 240, req: true },
+    { key: 'hrs', label: 'Duration', unit: 'hours', type: 'num', min: 0.1, max: 240, req: true },
     { key: 'df', label: 'Drop factor', unit: 'gtt/mL', type: 'choice', req: true, choices: ['10 (macro)', '15 (macro)', '20 (macro)', '60 (micro)'] }
   ],
   run: function (v) {
@@ -424,8 +424,8 @@ N.reg({
     return {
       head: num(mlhr, 1) + ' mL/hr — ' + num(gtt, 0) + ' gtt/min',
       steps: [
-        { t: '١. معدل الساعة', d: 'mL/hr = ' + num(vol, 0) + ' mL ÷ ' + num(hrs) + ' h = ' + num(mlhr, 1) + ' mL/hr' },
-        { t: '٢. التنقيط', d: 'gtt/min = (' + num(vol, 0) + ' mL × ' + num(df, 0) + ' gtt/mL) ÷ ' + num(min, 0) + ' min = ' + num(gtt, 0) + ' gtt/min' }
+        { t: '1. Hourly rate', d: 'mL/hr = ' + num(vol, 0) + ' mL ÷ ' + num(hrs) + ' h = ' + num(mlhr, 1) + ' mL/hr' },
+        { t: '2. Drip rate', d: 'gtt/min = (' + num(vol, 0) + ' mL × ' + num(df, 0) + ' gtt/mL) ÷ ' + num(min, 0) + ' min = ' + num(gtt, 0) + ' gtt/min' }
       ],
       refs: [R_GAT]
     };
@@ -445,8 +445,8 @@ N.reg({
     var h = (+v.vol) / (+v.rate), hh = Math.floor(h), mm = Math.round((h - hh) * 60);
     if (mm === 60) { hh++; mm = 0; }
     return {
-      head: 'بتخلص بعد ' + hh + ' ساعة و' + mm + ' دقيقة',
-      steps: [{ t: '١. الحساب', d: 'Time = ' + num(+v.vol, 0) + ' mL ÷ ' + num(+v.rate, 1) + ' mL/hr = ' + num(h, 2) + ' ساعة' }],
+      head: 'Finishes in ' + hh + ' h ' + mm + ' min',
+      steps: [{ t: '1. Calculation', d: 'Time = ' + num(+v.vol, 0) + ' mL ÷ ' + num(+v.rate, 1) + ' mL/hr = ' + num(h, 2) + ' hours' }],
       refs: [R_GAT]
     };
   }
@@ -465,9 +465,9 @@ N.reg({
   run: function (v) {
     var rate = (+v.dose) * (+v.wt) * 60 / (+v.conc);
     return {
-      head: 'السرعة = ' + num(rate, 1) + ' mL/hr',
-      steps: [{ t: '١. الحساب', d: 'mL/hr = (' + num(+v.dose, 3) + ' mcg/kg/min × ' + num(+v.wt) + ' kg × 60) ÷ ' + num(+v.conc, 2) + ' mcg/mL = ' + num(rate, 2) + ' mL/hr' }],
-      notes: ['التركيز Noزم يكون اللي في الشيشة فعلاً (الجرعة ÷ الحجم الكلي). البوت مابيفترضش تركيز.'],
+      head: 'Rate = ' + num(rate, 1) + ' mL/hr',
+      steps: [{ t: '1. Calculation', d: 'mL/hr = (' + num(+v.dose, 3) + ' mcg/kg/min × ' + num(+v.wt) + ' kg × 60) ÷ ' + num(+v.conc, 2) + ' mcg/mL = ' + num(rate, 2) + ' mL/hr' }],
+      notes: ['The concentration must be what is actually in the bag (drug ÷ total volume). The bot does not assume a concentration.'],
       refs: [R_GAT, R_GOM]
     };
   }
@@ -2274,8 +2274,8 @@ __mods["neo_alert"] = function(module, exports, require) {
 var N = require('./core.js');
 var num = N.num;
 
-var R_CA = 'Queensland Clinical Guidelines. Neonatal medicine: Calcium gluconate (NeoMedQ). Clinical Excellence Queensland — 0.11 mmol/kg (0.5 mL/kg) في الحالة الحادة على 5 دقايق، وصيانة 0.44–2.2 mmol/kg/day.';
-var R_AD = 'Queensland Clinical Guidelines. Neonatal medicine: Adenosine (NeoMedQ). Clinical Excellence Queensland — 0.1 mg/kg بلعة سريعة، وأقصى جرعة واحدة 0.3 mg/kg.';
+var R_CA = 'Queensland Clinical Guidelines. Neonatal medicine: Calcium gluconate (NeoMedQ). Clinical Excellence Queensland — 0.11 mmol/kg (0.5 mL/kg) in the acute case over 5 minutes, and maintenance 0.44–2.2 mmol/kg/day.';
+var R_AD = 'Queensland Clinical Guidelines. Neonatal medicine: Adenosine (NeoMedQ). Clinical Excellence Queensland — 0.1 mg/kg rapid push, maximum single dose 0.3 mg/kg.';
 
 N.reg({
   id: 'neo_caglu', group: 'neo',
@@ -2291,27 +2291,27 @@ N.reg({
     if (acute) {
       var mmol = 0.11 * w, ml = 0.5 * w;
       return {
-        head: num(ml, 2) + ' mL من 10% (' + num(mmol, 3) + ' mmol) على 5 دقايق',
+        head: num(ml, 2) + ' mL of 10% (' + num(mmol, 3) + ' mmol) over 5 minutes',
         steps: [
-          { t: '١. الجرعة', d: '0.11 mmol/kg × ' + num(w) + ' kg = ' + num(mmol, 3) + ' mmol' },
-          { t: '٢. الحجم', d: num(mmol, 3) + ' ÷ 0.22 mmol/mL = ' + num(ml, 2) + ' mL من محلول 10% (0.5 mL/kg)' },
-          { t: '٣. الإعطاء', d: 'وريدي على 5 دقايق، من غير تخفيف أو مع حجم مساوي من محلول متوافق. في حالة السكتة القلبية بلعة سريعة' },
-          { t: '٤. التكرار', d: 'في نقص الكالسيوم: كل 6 ساعات حسب الحاجة. لو في تغيّرات ECG: جرعة تانية بعد 5 دقايق من نهاية الجرعة الأولى' }
+          { t: '1. Dose', d: '0.11 mmol/kg × ' + num(w) + ' kg = ' + num(mmol, 3) + ' mmol' },
+          { t: '2. Volume', d: num(mmol, 3) + ' ÷ 0.22 mmol/mL = ' + num(ml, 2) + ' mL of 10% solution (0.5 mL/kg)' },
+          { t: '3. Administration', d: 'IV over 5 minutes, undiluted or with an equal volume of a compatible fluid. In cardiac arrest, rapid push' },
+          { t: '4. Repeat', d: 'In hypocalcaemia: every 6 hours as needed. If there are ECG changes: a second dose 5 minutes after the end of the first' }
         ],
-        notes: ['تحت إشراف طبيب/NNP. راقب ECG ومكان الحقن — التسرب بيسبب necrosis وتكلس.', 'لا يُخلط مع البيكربونات في نفس الخط — بيترسب.'],
+        notes: ['Under a doctor/NNP. Watch the ECG and the injection site; extravasation causes necrosis and calcification.', 'Do not mix with bicarbonate in the same line; it precipitates.'],
         refs: [R_CA]
       };
     }
     var perDay = 0.66 * w, mlDay = 3 * w;
     return {
-      head: 'صيانة: ' + num(perDay, 2) + ' mmol/day = ' + num(mlDay, 1) + ' mL/day (' + num(mlDay / 24, 2) + ' mL/hr)',
+      head: 'Maintenance: ' + num(perDay, 2) + ' mmol/day = ' + num(mlDay, 1) + ' mL/day (' + num(mlDay / 24, 2) + ' mL/hr)',
       steps: [
-        { t: '١. الجرعة', d: '0.66 mmol/kg/day × ' + num(w) + ' kg = ' + num(perDay, 2) + ' mmol/day' },
-        { t: '٢. الحجم', d: num(perDay, 2) + ' ÷ 0.22 = ' + num(mlDay, 1) + ' mL/day من 10%' },
-        { t: '٣. المعدل', d: num(mlDay, 1) + ' ÷ 24 = ' + num(mlDay / 24, 2) + ' mL/hr مع سوائل الصيانة' },
-        { t: '٤. المدى', d: 'المدى المنشور 0.44–2.2 mmol/kg/day = ' + num(0.44 * w, 2) + '–' + num(2.2 * w, 2) + ' mmol/day، ويُعدّل على الكالسيوم المتأين والـECG' }
+        { t: '1. Dose', d: '0.66 mmol/kg/day × ' + num(w) + ' kg = ' + num(perDay, 2) + ' mmol/day' },
+        { t: '2. Volume', d: num(perDay, 2) + ' ÷ 0.22 = ' + num(mlDay, 1) + ' mL/day of 10%' },
+        { t: '3. Rate', d: num(mlDay, 1) + ' ÷ 24 = ' + num(mlDay / 24, 2) + ' mL/hr with the maintenance fluid' },
+        { t: '4. Range', d: 'The published range 0.44–2.2 mmol/kg/day = ' + num(0.44 * w, 2) + '–' + num(2.2 * w, 2) + ' mmol/day, adjusted on ionised calcium and the ECG' }
       ],
-      notes: ['البداية 0.66 mmol/kg/day (3 mL/kg/day) حسب المونوجراف.'],
+      notes: ['Starting dose 0.66 mmol/kg/day (3 mL/kg/day) per the monograph.'],
       refs: [R_CA]
     };
   }
@@ -2331,14 +2331,14 @@ N.reg({
     var per = s.indexOf('0.1') >= 0 ? 0.1 : s.indexOf('0.15') >= 0 ? 0.15 : s.indexOf('0.2') >= 0 ? 0.2 : s.indexOf('0.25') >= 0 ? 0.25 : 0.3;
     var mg = per * w, ml = mg / 3;
     return {
-      head: num(mg, 2) + ' mg = ' + num(ml, 2) + ' mL بلعة سريعة + flush',
+      head: num(mg, 2) + ' mg = ' + num(ml, 2) + ' mL rapid push + flush',
       steps: [
-        { t: '١. الجرعة', d: num(per, 2) + ' mg/kg × ' + num(w) + ' kg = ' + num(mg, 2) + ' mg' },
-        { t: '٢. الحجم', d: num(mg, 2) + ' ÷ 3 mg/mL (الأمبول 6 mg/2 mL) = ' + num(ml, 2) + ' mL، أو تُخفف لـ0.3 mg/mL لو الحجم صغير' },
-        { t: '٣. الإعطاء', d: 'بلعة وريدية سريعة على 1–2 ثانية، وبعدها فوراً بلعة محلول ملح 0.9% (flush). استخدم أقرب وصلة وريدية للطفل، وممنوع من الـsilastic CVL' },
-        { t: '٤. التكرار', d: 'لو ما وقفش الـSVT: كرر بعد 1–2 دقيقة بزيادة 0.05–0.1 mg/kg كل مرة، وأقصى جرعة واحدة 0.3 mg/kg = ' + num(0.3 * w, 2) + ' mg' }
+        { t: '1. Dose', d: num(per, 2) + ' mg/kg × ' + num(w) + ' kg = ' + num(mg, 2) + ' mg' },
+        { t: '2. Volume', d: num(mg, 2) + ' ÷ 3 mg/mL (the 6 mg/2 mL ampoule) = ' + num(ml, 2) + ' mL, or dilute to 0.3 mg/mL if the volume is small' },
+        { t: '3. Administration', d: 'Rapid IV push over 1–2 seconds, followed at once by a 0.9% saline flush. Use the IV line closest to the patient; not through a silastic CVL' },
+        { t: '4. Repeat', d: 'If the SVT has not stopped: repeat after 1–2 minutes, increasing by 0.05–0.1 mg/kg each time, maximum single dose 0.3 mg/kg = ' + num(0.3 * w, 2) + ' mg' }
       ],
-      notes: ['BNFc بيدي 150 micrograms/kg كجرعة أولى، وكوينزلاند بتدي 100 micrograms/kg (0.1 mg/kg) — الفرق موجود بين المرجعين، والحاسبة دي ماشية على أرقام كوينزلاند. راجع بروتوكول وحدتك.', 'ممنوع لو في long QT، AV block درجة 2 أو 3، أو sick sinus. الكافيين والأمينوفيلين بيقللوا فعاليته.', 'محتاج مراقبة ECG وضغط مستمرة، وبحضور طبيب/NNP.'],
+      notes: ['BNFc gives 150 micrograms/kg as the first dose and Queensland gives 100 micrograms/kg (0.1 mg/kg); the two references differ and this calculator follows the Queensland numbers. Check your unit protocol.', 'Contraindicated in long QT, second- or third-degree AV block, or sick sinus. Caffeine and aminophylline reduce its effect.', 'Needs continuous ECG and blood pressure monitoring, with a doctor/NNP present.'],
       refs: [R_AD]
     };
   }
